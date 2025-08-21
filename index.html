@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Veneto: A Wine Master's Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .modal-content {
+            max-height: 80vh;
+        }
+        .prose-purple a {
+            color: #9333ea;
+        }
+        .prose-purple a:hover {
+            color: #7e22ce;
+        }
+        .timeline-item.selected {
+            background-color: #6b21a8;
+            color: white;
+        }
+        .flashcard-container {
+            perspective: 1000px;
+        }
+        .flashcard {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+        .flashcard.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .flashcard-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            border-radius: 0.5rem;
+        }
+        .flashcard-front {
+            background-color: #374151; /* gray-700 */
+        }
+        .flashcard-back {
+            background-color: #4b5563; /* gray-600 */
+            transform: rotateY(180deg);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white">
+
+    <div id="main-menu" class="min-h-screen flex flex-col items-center justify-center p-4">
+        <h1 class="text-4xl md:text-5xl font-bold text-purple-400 mb-2 text-center">Veneto</h1>
+        <h2 class="text-2xl md:text-3xl font-semibold mb-8 text-center">A Wine Master's Challenge</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 w-full max-w-4xl mb-8">
+            <button data-module="historian" class="module-btn bg-gray-800 p-6 rounded-lg hover:bg-purple-700 transition-colors duration-300">
+                <h3 class="text-xl font-bold mb-2">The Historian's Scroll</h3>
+                <p class="text-gray-400">Order the key events that shaped Veneto.</p>
+            </button>
+            <button data-module="terroir" class="module-btn bg-gray-800 p-6 rounded-lg hover:bg-purple-700 transition-colors duration-300">
+                <h3 class="text-xl font-bold mb-2">The Terroir Architect</h3>
+                <p class="text-gray-400">Master the soils, climate, and geography.</p>
+            </button>
+            <button data-module="ampelographer" class="module-btn bg-gray-800 p-6 rounded-lg hover:bg-purple-700 transition-colors duration-300">
+                <h3 class="text-xl font-bold mb-2">The Ampelographer's Challenge</h3>
+                <p class="text-gray-400">Identify the region's key grape varieties.</p>
+            </button>
+            <button data-module="lawmaker" class="module-btn bg-gray-800 p-6 rounded-lg hover:bg-purple-700 transition-colors duration-300">
+                <h3 class="text-xl font-bold mb-2">The Lawmaker's Desk</h3>
+                <p class="text-gray-400">Navigate the complexities of DOCG law and winemaking regulations.</p>
+            </button>
+            <button data-module="gastronome" class="module-btn bg-gray-800 p-6 rounded-lg hover:bg-purple-700 transition-colors duration-300">
+                <h3 class="text-xl font-bold mb-2">The Gastronome's Table</h3>
+                <p class="text-gray-400">Explore classic food pairings and local cuisine.</p>
+            </button>
+            <button data-module="critic" class="module-btn bg-gray-800 p-6 rounded-lg hover:bg-purple-700 transition-colors duration-300">
+                <h3 class="text-xl font-bold mb-2">The Critic's Corner</h3>
+                <p class="text-gray-400">Analyze vintages and iconic producers.</p>
+            </button>
+        </div>
+
+        <div class="w-full max-w-4xl">
+             <button data-module="flashcard" class="module-btn bg-gray-800 p-6 rounded-lg hover:bg-purple-700 transition-colors duration-300 w-full">
+                <h3 class="text-xl font-bold mb-2">Flashcard Study</h3>
+                <p class="text-gray-400">Build your knowledge with targeted review.</p>
+            </button>
+        </div>
+    	
+        <button id="ai-settings-btn" class="mt-8 bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded">
+            ⚙️ AI Settings
+        </button>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="game-screen" class="hidden min-h-screen flex flex-col items-center justify-center p-4">
+        <!-- Content will be injected here -->
+    </div>
+
+    <!-- Modals -->
+    <div id="modal-container" class="fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50 hidden">
+        <div id="modal-content-wrapper" class="bg-gray-800 rounded-lg shadow-xl w-full max-w-2xl modal-content overflow-y-auto">
+            <!-- Modal content will be injected here -->
+        </div>
+    </div>
+
+    <script>
+        // This object contains the questions for the quiz modules
+        const gameData = {
+            historian: {
+                title: "The Historian's Scroll",
+                instructions: "For each of the 5 challenges, arrange the historical events in chronological order from earliest to latest. Tap an event to add it to your timeline, then submit your answer.",
+                questions: [
+                    {
+                        question: "Arrange these foundational events in Veneto's legal wine history.",
+                        events: [
+                            { text: "Soave is recognized as an official wine zone by Royal Decree.", date: 1931 },
+                            { text: "The modern dry style of Amarone emerges from a 'fortunate accident' at Cantina Sociale Valpolicella.", date: 1936 },
+                            { text: "The Lugana DOC is legally established.", date: 1967 },
+                            { text: "The Valpolicella and Soave DOCs are officially established.", date: 1968 },
+                            { text: "The historic hillside production area for Prosecco is recognized with the establishment of its DOC.", date: 1969 },
+                        ]
+                    },
+                    {
+                        question: "Order the key events of Veneto's modern quality revolution and DOCG elevations.",
+                        events: [
+                            { text: "Recioto di Soave becomes the first in Veneto to achieve DOCG status.", date: 1998 },
+                            { text: "Soave Superiore is elevated to DOCG status.", date: 2001 },
+                            { text: "The historic Conegliano Valdobbiadene zone is elevated to DOCG, and the grape is renamed Glera.", date: 2009 },
+                            { text: "Amarone della Valpolicella & Recioto della Valpolicella are granted their own distinct DOCG status.", date: 2010 },
+                            { text: "Valpolicella Ripasso is given its own distinct DOC.", date: 2010 },
+                        ]
+                    },
+                    {
+                        question: "Place these pioneering moments in Soave's terroir-based quality movement in chronological order.",
+                        events: [
+                            { text: "Pieropan bottles 'Calvarino', the first single-vineyard cru in Soave and all of Italy.", date: 1971 },
+                            { text: "Pieropan bottles its second single vineyard, 'La Rocca', from limestone soils.", date: 1978 },
+                            { text: "Producers like Inama, Prà, and Gini begin championing site-specificity.", date: 1980 }, // Approximate start of the broader movement
+                            { text: "The Soave Consorzio officially recognizes 33 Unità Geografiche Aggiuntive (UGA).", date: 2019 },
+                        ]
+                    },
+                    {
+                        question: "Sequence the commercial and cultural milestones of Veneto's iconic wines.",
+                        events: [
+                            { text: "The iconic aperitif Aperol is invented in Padua.", date: 1919 },
+                            { text: "The name 'Amarone' is coined to distinguish the new dry style from sweet Recioto.", date: 1936 },
+                            { text: "Commercial sales of Amarone begin, led by the Bolla winery.", date: 1953 },
+                            { text: "Masi launches its 'Campofiorin' wine, pioneering the modern Ripasso style.", date: 1967 },
+                            { text: "The Prosecco Hills of Conegliano and Valdobbiadene are designated a UNESCO World Heritage Site.", date: 2019 },
+                        ]
+                    }
+                ]
+            },
+            terroir: {
+                title: "The Terroir Architect",
+                instructions: "Answer 10 multiple-choice questions about the geology, geography, and climate of Veneto.",
+                questions: [
+                    { q: "The Valpolicella Classico zone is predominantly defined by which soil type, derived from ancient marine sedimentary rock?", a: "Calcareous Matrix Soils", o: ["Volcanic Basalt", "Alluvial Gravel", "Glacial Clay"] },
+                    { q: "The Soave Classico zone is famously divided into two primary geological zones: limestone in the west and what in the east?", a: "Volcanic (Basaltic) Soils", o: ["Morainic Hills", "Sandstone", "Compact Clay"] },
+                    { q: "The unique, dense, stratified clay soil of Lugana, rich in mineral salts, was formed by what geological event?", a: "The retreat of an immense glacier", o: ["Volcanic eruptions", "Tectonic plate collision", "River deposits"] },
+                    { q: "The dramatic 'hogback' hills of Conegliano Valdobbiadene were formed by tectonic plate collision and subsequently shaped by what?", a: "Glacial and marine activity", o: ["Wind erosion", "River carving", "Submarine volcanic activity"] },
+                    { q: "What is the primary viticultural benefit of the dark, mineral-rich volcanic soils in Soave?", a: "They confer high acidity, structure, and complex minerality.", o: ["They retain heat, accelerating ripening.", "They are extremely fertile, increasing yields.", "They have a high pH, reducing acidity."] },
+                    { q: "The high-quality vineyards for Amarone are typically located on terraced slopes at what elevation range?", a: "150 to 460 meters", o: ["0 to 100 meters", "500 to 700 meters", "Above 800 meters"] },
+                    { q: "Which region is a predominantly flat plain, in stark contrast to the hilly topography of Valpolicella and Soave?", a: "Lugana", o: ["Conegliano Valdobbiadene", "Soave Classico", "Valpolicella Classico"] },
+                    { q: "What is the most significant viticultural risk across Veneto, particularly for late-ripening grapes and the appassimento process?", a: "Fungal Disease (e.g., botrytis, mildew)", o: ["Drought", "Spring Frost", "Extreme Wind"] },
+                    { q: "The significant diurnal temperature shifts in the hills of Conegliano Valdobbiadene are crucial for developing what in the Glera grape?", a: "Aromatic complexity", o: ["Sugar concentration", "Tannin structure", "Thick skins"] },
+                    { q: "A long-term study of Veneto's climate revealed what significant trend between 1964 and 2009?", a: "Average growing season temperatures increased by 2.3°C", o: ["Annual rainfall significantly decreased", "Frost events became more common", "Average temperatures decreased"] },
+                    { q: "The white and pink marly limestone parent rock in Valpolicella Classico is known locally as Biancone and what?", a: "Scaglia Rossa", o: ["Toar", "Ciglioni", "Moraine"] },
+                    { q: "The Superiore di Cartizze subzone is particularly noted for which soil type, contributing to its finesse?", a: "Calcareous Marl and Sandstone", o: ["Deep Moraine and Conglomerate", "Compact Glacial Clay", "Decomposed Basalt"] },
+                    { q: "What is the primary topographical feature of the Conegliano Valdobbiadene UNESCO World Heritage site?", a: "Ciglioni (narrow, grassy terraces)", o: ["Marogne (dry-stone walls)", "Wide river valleys", "A flat coastal plain"] },
+                    { q: "Which viticultural risk is becoming increasingly severe on the steep slopes of Conegliano Valdobbiadene due to extreme rainfall events?", a: "Soil Erosion", o: ["Drought", "Fungal Disease", "Hail"] },
+                    { q: "The soils in the eastern part of Conegliano Valdobbiadene, around Conegliano, are primarily composed of what?", a: "Moraine and Conglomerate", o: ["Calcareous Marl", "Volcanic Tuff", "Alluvial Silt"] },
+                    { q: "The protective barrier of which mountain range to the north has a major influence on Veneto's climate?", a: "The Alps", o: ["The Apennines", "The Pyrenees", "The Dolomites (a part of the Alps)"] },
+                    { q: "The moderating influence of which large body of water is most critical for the climate of Lugana and Bardolino?", a: "Lake Garda", o: ["The Adriatic Sea", "The Mediterranean Sea", "The Ionian Sea"] },
+                    { q: "The fertile, high-yielding alluvial plains of the Adige river valley are the source for which style of Valpolicella?", a: "Basic Valpolicella DOC", o: ["Amarone della Valpolicella DOCG", "Valpolicella Classico Superiore", "Recioto della Valpolicella DOCG"] },
+                    { q: "What is the approximate annual rainfall in the Conegliano Valdobbiadene region?", a: "1250+ mm", o: ["500-700 mm", "700-900 mm", "900-1100 mm"] },
+                    { q: "The 'toar', a type of volcanic tuff outcrop, is found in which wine region?", a: "Valpolicella", o: ["Soave", "Lugana", "Prosecco"] },
+                    { q: "Compared to the hills, the alluvial soils on the valley floors of Valpolicella produce wines that are typically:", a: "Lighter and simpler", o: ["More structured and age-worthy", "Higher in acidity", "More aromatic"] },
+                    { q: "Which part of the Soave Classico zone, centered on Monteforte d'Alpone, is defined by intense volcanic activity?", a: "The central and eastern part", o: ["The western part", "The northern slopes", "The southern plains"] },
+                    { q: "The high active limestone content (10-20%) in Valpolicella's calcareous soils is prized for producing wines of what quality?", a: "Great elegance and aromatic complexity", o: ["Deep color and high tannin", "Low acidity and soft texture", "High alcohol and power"] },
+                    { q: "The compact clay soil of Lugana is known to be exceptionally hard when dry and what when wet?", a: "Muddy", o: ["Sandy", "Porous", "Crumbly"] },
+                    { q: "The elevation of the premier sites in Soave Classico generally ranges between:", a: "100 and 350 meters", o: ["0 and 50 meters", "400 and 600 meters", "Above 600 meters"] },
+                    { q: "Which major viticultural risk is a frequent and significant threat across the entire Veneto region during the summer?", a: "Hail", o: ["Frost", "Drought", "Flooding"] },
+                    { q: "The Lessini Mountains form a natural barrier that shelters which sub-zone from cold northern winds?", a: "Valpolicella Classico", o: ["Lugana", "Piave", "Soave plains"] },
+                    { q: "What is the local term for the dry-stone walls used to create terraces in Valpolicella?", a: "Marogne", o: ["Ciglioni", "Rive", "Toar"] },
+                    { q: "The soils of the Valpantena sub-zone are similar to which other high-quality area?", a: "The Classico zone", o: ["The Adige river plains", "The Soave volcanic hills", "The Lugana clay flats"] },
+                    { q: "The western part of the Soave Classico zone, around the town of Soave itself, is characterized by what type of soil?", a: "Stratified limestone", o: ["Dark basaltic lava", "Deep alluvial gravel", "Sandy moraine"] },
+                    { q: "The 'Superiore di Cartizze' subzone is a 107-hectare 'grand cru' at the apex of which appellation's quality pyramid?", a: "Conegliano Valdobbiadene", o: ["Soave", "Valpolicella", "Lugana"] },
+                    { q: "Which soil type's excellent drainage is a key factor for producing elegant, complex wines in Valpolicella Classico?", a: "Calcareous Matrix Soils", o: ["Dense Clay", "Fertile Alluvial", "Water-retentive Marl"] },
+                    { q: "The autumn mists rising from the Po Valley significantly increase the risk of what in Veneto's vineyards?", a: "Fungal disease", o: ["Frost damage", "Sunburn", "Drought stress"] },
+                    { q: "The geology of Valpolicella was formed from the uplift of what ancient sea floor?", a: "The Tethys Sea", o: ["The Mediterranean Sea", "The Adriatic Sea", "The Ionian Sea"] },
+                    { q: "In which region does topography, codified in a clear, legally defined pyramid (DOCG, Rive, Cartizze), serve as the primary indicator of quality?", a: "Conegliano Valdobbiadene", o: ["Soave", "Valpolicella", "Lugana"] },
+                    { q: "Which region's prestige is primarily tied to the collective identity of the DOC itself, built on the Turbiana grape and glacial clay terroir?", a: "Lugana", o: ["Soave", "Valpolicella", "Bardolino"] },
+                    { q: "The volcanic soils of Soave are known to be rich in minerals and have what type of pH?", a: "Neutral", o: ["Highly acidic", "Highly alkaline", "Variable"] },
+                    { q: "The average July high temperature in Valpolicella (Marano) is approximately:", a: "27°C (81°F)", o: ["22°C (72°F)", "32°C (90°F)", "25°C (77°F)"] },
+                    { q: "The southern edge of the Lugana DOC, as the land rises, sees the soil become progressively what?", a: "Sandier", o: ["More volcanic", "More calcareous", "Denser with clay"] },
+                    { q: "What is the primary reason that the Pergola Veronese training system is seeing a resurgence in popularity?", a: "It shades grapes from intense sun in hotter summers.", o: ["It is easier to mechanize.", "It produces lower yields.", "It is mandated by new DOCG laws."] },
+                    { q: "The term 'heroic viticulture' is often used to describe the manual labor required on the steep slopes of which region?", a: "Conegliano Valdobbiadene", o: ["Lugana", "Piave", "The Soave plains"] },
+                    { q: "The vineyards of Valpolicella are situated in a series of valleys descending from which mountains?", a: "The Lessini Mountains", o: ["The Dolomites", "The Apennines", "The Euganean Hills"] },
+                    { q: "Which region's quality hierarchy was historically producer-led, with pioneers like Pieropan establishing the first crus?", a: "Soave", o: ["Valpolicella", "Conegliano Valdobbiadene", "Lugana"] },
+                    { q: "The alluvial soils of the wider Soave DOC generally produce wines that lack what, compared to the Classico zone?", a: "Complexity and longevity", o: ["Fruitiness", "Alcohol", "Color"] },
+                    { q: "The moderating influence of the Adriatic Sea is most felt in which part of Veneto?", a: "The eastern plains (e.g., Piave)", o: ["The western hills near Lake Garda", "The northern pre-alpine zones", "The southern Po Valley"] },
+                    { q: "Which region's terroir is defined by a mosaic of marine sedimentary and igneous parent materials?", a: "Valpolicella", o: ["Lugana", "Soave", "Conegliano Valdobbiadene"] },
+                    { q: "The UNGA (Unità Geografiche Aggiuntive) system, legally cementing a cru-based hierarchy, was officially recognized in which appellation in 2019?", a: "Soave", o: ["Valpolicella", "Conegliano Valdobbiadene", "Lugana"] },
+                    { q: "Which soil type in Conegliano Valdobbiadene holds water well and results in wines with higher acidity and floral notes?", a: "Calcareous Marl and Sandstone", o: ["Moraine and Conglomerate", "Volcanic Tuff", "Glacial Clay"] },
+                    { q: "The average winter low in Valpolicella can reach approximately:", a: "-2°C (28°F)", o: ["5°C (41°F)", "0°C (32°F)", "-5°C (23°F)"] },
+                    { q: "The expansion of the Valpolicella and Soave DOCs in 1968 to include fertile plains had what initial effect on their reputation?", a: "It led to a reputation for mass-produced, variable-quality wine.", o: ["It immediately enhanced their prestige.", "It had no effect on their reputation.", "It restricted production to only the best sites."] }
+                ]
+            },
+            ampelographer: {
+                title: "The Ampelographer's Challenge",
+                instructions: "Answer 10 multiple-choice questions about the key grape varieties of Veneto. After a correct answer, you may have the option to generate an AI profile.",
+                questions: [
+                    { q: "Which grape is the cornerstone of Valpolicella, known for its thick skins that make it ideal for the appassimento process?", a: "Corvina", o: ["Rondinella", "Molinara", "Garganega"], subjectType: 'grape', subjectName: 'Corvina' },
+                    { q: "The noble white grape of Soave, known for high acidity and notes of almond and green apple, is:", a: "Garganega", o: ["Turbiana", "Glera", "Pinot Grigio"], subjectType: 'grape', subjectName: 'Garganega' },
+                    { q: "In 2009, the grape variety used for Prosecco was officially renamed to what historical synonym?", a: "Glera", o: ["Verdiso", "Bianchetta", "Serprino"], subjectType: 'grape', subjectName: 'Glera' },
+                    { q: "Modern DNA profiling has revealed that Turbiana, the grape of Lugana, is a distinct biotype of which other famous Italian variety?", a: "Verdicchio", o: ["Trebbiano Toscano", "Friulano", "Fiano"], subjectType: 'grape', subjectName: 'Turbiana' },
+                    { q: "Which Valpolicella grape, an offspring of Corvina, is valued for its reliability and strong resistance to fungal diseases?", a: "Rondinella", o: ["Corvinone", "Oseleta", "Dindarella"], subjectType: 'grape', subjectName: 'Rondinella' },
+                    { q: "Which grape, long mistaken for a clone of Corvina, is now recognized as distinct and contributes deeper color and more tannin to Valpolicella blends?", a: "Corvinone", o: ["Rondinella", "Molinara", "Negrara"], subjectType: 'grape', subjectName: 'Corvinone' },
+                    { q: "The loose bunches of Garganega provide what critical viticultural advantage, especially for Recioto production?", a: "Excellent air circulation and defense against fungal disease", o: ["Higher sugar accumulation", "Easier mechanical harvesting", "Protection from sunburn"], subjectType: 'grape', subjectName: 'Garganega' },
+                    { q: "Which training system was historically necessitated by Corvina's tendency to have sterile buds near the cane's base?", a: "Pergola Veronese or long-cane Guyot", o: ["Alberello (Bush Vine)", "Spur-pruned Cordon", "Sylvoz"], subjectType: 'viticulture', subjectName: 'Corvina' },
+                    { q: "The high vigor of the Glera grape has led to the adoption of which specific high-trained espalier systems?", a: "Sylvoz and Double-Arched Cane", o: ["Pergola Veronese", "Guyot", "Alberello"], subjectType: 'viticulture', subjectName: 'Glera' },
+                    { q: "Which grape variety is known for its signature aromas of sour cherry, cinnamon, and a hint of bitter almond?", a: "Corvina", o: ["Garganega", "Glera", "Turbiana"], subjectType: 'grape', subjectName: 'Corvina' },
+                    { q: "Which grape is naturally rich in tartaric acid and phenolic extract, contributing to its impressive capacity for aging?", a: "Turbiana", o: ["Glera", "Rondinella", "Molinara"], subjectType: 'grape', subjectName: 'Turbiana' },
+                    { q: "Which grape is considered relatively neutral organoleptically, primarily contributing color and body to the Valpolicella blend?", a: "Rondinella", o: ["Corvina", "Corvinone", "Oseleta"], subjectType: 'grape', subjectName: 'Rondinella' },
+                    { q: "Garganega is genetically identical to which Sicilian grape variety?", a: "Grecanico Dorato", o: ["Catarratto", "Inzolia", "Grillo"], subjectType: 'grape', subjectName: 'Garganega' },
+                    { q: "What is the maximum percentage of Corvinone allowed to substitute for Corvina in a Valpolicella blend?", a: "50%", o: ["25%", "75%", "100%"], subjectType: 'grape', subjectName: 'Corvinone' },
+                    { q: "The classic aromatic profile of Glera includes green apple, pear, and what other notes?", a: "Honeydew melon and white flowers", o: ["Flint and smoke", "Almond and marzipan", "Sour cherry and spice"], subjectType: 'grape', subjectName: 'Glera' },
+                    { q: "Which grape variety is a parent to numerous other Italian grapes, making it a key part of Italy's viticultural heritage?", a: "Garganega", o: ["Sangiovese", "Nebbiolo", "Corvina"], subjectType: 'grape', subjectName: 'Garganega' },
+                    { q: "The aromatic profile of Turbiana includes white flowers, citrus, and what characteristic nutty note?", a: "Green almond", o: ["Hazelnut", "Walnut", "Pistachio"], subjectType: 'grape', subjectName: 'Turbiana' },
+                    { q: "Which grape variety is known for being late-budding and late-ripening?", a: "Corvina", o: ["Chardonnay", "Pinot Noir", "Sauvignon Blanc"], subjectType: 'grape', subjectName: 'Corvina' },
+                    { q: "Which of these is NOT a permitted grape variety within the 15% blending allowance for Conegliano Valdobbiadene Prosecco Superiore DOCG?", a: "Moscato Giallo", o: ["Verdiso", "Bianchetta Trevigiana", "Perera"], subjectType: 'grape', subjectName: 'Glera' },
+                    { q: "Which grape's yields must be strictly controlled to produce high-quality wine, as it is naturally vigorous?", a: "Garganega", o: ["Turbiana", "Rondinella", "Pinot Grigio"], subjectType: 'grape', subjectName: 'Garganega' },
+                    { q: "The high acidity and pronounced saline minerality of Turbiana are attributed to its genetic link to Verdicchio and what else?", a: "The region's clay soils", o: ["The appassimento process", "The use of pergola training", "The influence of Lake Garda's breezes"], subjectType: 'grape', subjectName: 'Turbiana' },
+                    { q: "Which grape has larger berries and looser bunches compared to Corvina, aiding air circulation during drying?", a: "Corvinone", o: ["Rondinella", "Molinara", "Oseleta"], subjectType: 'grape', subjectName: 'Corvinone' },
+                    { q: "Which grape is susceptible to drought and winter cold, requiring careful site selection?", a: "Glera", o: ["Rondinella", "Garganega", "Turbiana"], subjectType: 'grape', subjectName: 'Glera' },
+                    { q: "What is the minimum percentage of Corvina (or Corvinone) required in Amarone della Valpolicella DOCG?", a: "45%", o: ["70%", "85%", "90%"], subjectType: 'grape', subjectName: 'Corvina' },
+                    { q: "What is the minimum percentage of Garganega required in Soave Superiore DOCG?", a: "70%", o: ["50%", "85%", "100%"], subjectType: 'grape', subjectName: 'Garganega' },
+                    { q: "What is the minimum percentage of Glera required in Conegliano Valdobbiadene Prosecco Superiore DOCG?", a: "85%", o: ["75%", "90%", "100%"], subjectType: 'grape', subjectName: 'Glera' },
+                    { q: "What is the minimum percentage of Turbiana required in Lugana DOC?", a: "90%", o: ["70%", "80%", "100%"], subjectType: 'grape', subjectName: 'Turbiana' },
+                    { q: "Which grape is known for producing light-bodied, aromatic wines?", a: "Glera", o: ["Corvinone", "Turbiana", "Garganega"], subjectType: 'grape', subjectName: 'Glera' },
+                    { q: "Which grape is known for producing medium-bodied red wines with high acidity and moderate tannins?", a: "Corvina", o: ["Nebbiolo", "Sangiovese", "Aglianico"], subjectType: 'grape', subjectName: 'Corvina' },
+                    { q: "Which grape, with age, can develop complex flinty and nutty notes?", a: "Turbiana", o: ["Glera", "Garganega", "Rondinella"], subjectType: 'grape', subjectName: 'Turbiana' },
+                    { q: "Which red grape is most widely planted in Veneto, largely for IGT and DOC wines on the plains?", a: "Merlot", o: ["Corvina", "Cabernet Sauvignon", "Raboso"], subjectType: 'grape', subjectName: 'Merlot' },
+                    { q: "Which white grape is most widely planted in Veneto, driven by the success of the Delle Venezie DOC?", a: "Pinot Grigio", o: ["Garganega", "Glera", "Chardonnay"], subjectType: 'grape', subjectName: 'Pinot Grigio' },
+                    { q: "Which high-acid, tannic red grape is the specialty of the Piave Malanotte DOCG?", a: "Raboso", o: ["Corvina", "Refosco", "Marzemino"], subjectType: 'grape', subjectName: 'Raboso' },
+                    { q: "Which grape variety is the basis for the sweet, botrytized Torcolato from the Breganze DOC?", a: "Vespaiola", o: ["Garganega", "Durella", "Moscato Giallo"], subjectType: 'grape', subjectName: 'Vespaiola' },
+                    { q: "Which high-acid white grape is the specialty of the Lessini Durello DOC for sparkling wine production?", a: "Durella", o: ["Garganega", "Glera", "Vespaiola"], subjectType: 'grape', subjectName: 'Durella' },
+                    { q: "Which aromatic grape is the basis for the Colli Euganei Fior d’Arancio DOCG?", a: "Moscato Giallo", o: ["Moscato Bianco", "Glera", "Vespaiola"], subjectType: 'grape', subjectName: 'Moscato Giallo' },
+                    { q: "The local biotype of Friulano found in Veneto is known as what?", a: "Tai Bianco", o: ["Trebbiano di Soave", "Verdiso", "Bianchetta"], subjectType: 'grape', subjectName: 'Tai Bianco' },
+                    { q: "The local name for Grenache, found in the Colli Berici, is what?", a: "Tai Rosso", o: ["Raboso", "Marzemino", "Corvinone"], subjectType: 'grape', subjectName: 'Tai Rosso' },
+                    { q: "Which grape was resurrected by Masi in the 1980s and is used in small amounts to add tannic power to Valpolicella blends?", a: "Oseleta", o: ["Dindarella", "Spigamonti", "Negrara"], subjectType: 'grape', subjectName: 'Oseleta' },
+                    { q: "Which grape, no longer obligatory but still permitted, can add freshness and salinity to Valpolicella blends?", a: "Molinara", o: ["Rondinella", "Corvinone", "Oseleta"], subjectType: 'grape', subjectName: 'Molinara' },
+                    { q: "Which grape variety is NOT a traditional blending partner for Glera in Prosecco?", a: "Garganega", o: ["Verdiso", "Bianchetta Trevigiana", "Perera"], subjectType: 'grape', subjectName: 'Glera' },
+                    { q: "Which grape is known for its ability to easily accumulate sugars, making it important for Recioto?", a: "Rondinella", o: ["Corvina", "Molinara", "Oseleta"], subjectType: 'grape', subjectName: 'Rondinella' },
+                    { q: "Which grape is a key component of Custoza DOC blends, contributing perfume and precision?", a: "Cortese", o: ["Garganega", "Trebbiano Toscano", "Chardonnay"], subjectType: 'grape', subjectName: 'Cortese' },
+                    { q: "The grape Trebbiano di Soave is actually a local biotype of which variety?", a: "Verdicchio", o: ["Trebbiano Toscano", "Friulano", "Garganega"], subjectType: 'grape', subjectName: 'Trebbiano di Soave' },
+                    { q: "Which grape variety is known for its signature finish of almond or marzipan?", a: "Garganega", o: ["Turbiana", "Glera", "Corvina"], subjectType: 'grape', subjectName: 'Garganega' },
+                    { q: "Which grape variety is early-budding but late-ripening?", a: "Turbiana", o: ["Corvina", "Glera", "Rondinella"], subjectType: 'grape', subjectName: 'Turbiana' },
+                    { q: "Which grape is NOT a primary component of the Valpolicella blend?", a: "Garganega", o: ["Corvina", "Corvinone", "Rondinella"], subjectType: 'grape', subjectName: 'Valpolicella' },
+                    { q: "Which grape is known for its low yields, a key quality factor?", a: "Turbiana", o: ["Glera", "Rondinella", "Garganega (when not controlled)"], subjectType: 'grape', subjectName: 'Turbiana' },
+                    { q: "Which grape's thick skin is a crucial trait for withstanding the 3-4 month drying process for Amarone?", a: "Corvina", o: ["Rondinella", "Molinara", "Cabernet Sauvignon"], subjectType: 'grape', subjectName: 'Corvina' },
+                    { q: "Which grape is the basis for nearly all of Veneto's most famous red wines?", a: "Corvina", o: ["Merlot", "Cabernet Franc", "Raboso"], subjectType: 'grape', subjectName: 'Corvina' }
+                ]
+            },
+            lawmaker: {
+                title: "The Lawmaker's Desk",
+                instructions: "Answer 10 multiple-choice questions about the appellation laws and winemaking regulations of Veneto.",
+                questions: [
+                    { q: "What is the minimum aging period required for Amarone della Valpolicella DOCG Riserva?", a: "Four years", o: ["Two years", "Three years", "Five years"] },
+                    { q: "In 2009, a major reclassification elevated Conegliano Valdobbiadene to DOCG and created what much larger DOC for wines from the plains?", a: "Prosecco DOC", o: ["Delle Venezie DOC", "Veneto IGT", "Asolo Prosecco DOCG"] },
+                    { q: "What is the maximum percentage of grapes a Valpolicella producer is allowed to dry for Amarone production from their total harvest?", a: "65%", o: ["50%", "75%", "100%"] },
+                    { q: "The Soave appellation officially recognized 33 single-vineyard crus in 2019 under what official term?", a: "Unità Geografiche Aggiuntive (UGA)", o: ["Classico", "Rive", "Superiore"] },
+                    { q: "What is the legal status of chaptalization (adding sugar to must) for all DOC and DOCG wines in Italy?", a: "Strictly prohibited", o: ["Permitted in cool vintages", "Legal only for white wines", "Allowed up to 2% ABV increase"] },
+                    { q: "What is the minimum required alcohol level for Amarone della Valpolicella DOCG?", a: "14% ABV", o: ["12.5% ABV", "13.5% ABV", "15% ABV"] },
+                    { q: "The term 'Rive' on a Conegliano Valdobbiadene label indicates a wine from one of 43 specific steep-sloped communes, acting as a what?", a: "Cru designation", o: ["Sweetness level", "Training system", "Aging requirement"] },
+                    { q: "What is the minimum aging requirement for Lugana DOC Riserva?", a: "24 months, with at least 6 in bottle", o: ["12 months total", "18 months in oak", "36 months total"] },
+                    { q: "Which of these is NOT one of the five communes of the Valpolicella Classico sub-zone?", a: "Soave", o: ["Fumane", "Marano di Valpolicella", "Negrar"] },
+                    { q: "The 'disciplinare' for Soave Superiore DOCG mandates a minimum planting density of how many vines per hectare?", a: "4,000", o: ["2,500", "3,000", "5,000"] },
+                    { q: "What is the maximum yield for the Superiore di Cartizze subzone?", a: "12 tonnes/hectare", o: ["10 t/ha", "13.5 t/ha", "15 t/ha"] },
+                    { q: "The practice of 'irrigazione di soccorso' (emergency irrigation) is permitted for what reason?", a: "To prevent the total loss of a crop during extreme drought", o: ["To increase yields", "To dilute sugar concentration", "It is never permitted"] },
+                    { q: "Valpolicella Ripasso DOC regulations state that the volume of Ripasso produced cannot be more than how many times the volume of the Amarone/Recioto used?", a: "Twice", o: ["Equal to", "Three times", "Half"] },
+                    { q: "Which was the very first DOCG in Veneto, elevated in 1998?", a: "Recioto di Soave", o: ["Amarone della Valpolicella", "Soave Superiore", "Conegliano Valdobbiadene Prosecco"] },
+                    { q: "What is the maximum residual sugar allowed for an Amarone at 14% ABV?", a: "9 g/L", o: ["4 g/L", "12 g/L", "15 g/L"] },
+                    { q: "All new plantings for Soave Superiore DOCG must use which vine training system?", a: "Guyot (Spalliera)", o: ["Pergola Veronese", "Alberello", "Sylvoz"] },
+                    { q: "The term 'Superiore' on a label legally indicates a wine with a higher minimum alcohol level and often what else?", a: "Lower maximum yields", o: ["Longer aging", "A specific sub-zone", "A sweeter style"] },
+                    { q: "The vinification of grapes for Amarone cannot legally begin before what date?", a: "December 1st", o: ["November 1st", "October 15th", "January 1st"] },
+                    { q: "Which of these is NOT a legally defined sub-zone of Valpolicella?", a: "Val d'Illasi", o: ["Classico", "Valpantena", "None, all are sub-zones"] },
+                    { q: "What is the minimum percentage of combined Cortese, Friulano, Garganega, and/or Trebbiano Toscano in Custoza DOC?", a: "70%", o: ["50%", "85%", "90%"] },
+                    { q: "The term 'Extra Dry' on a Prosecco label indicates what level of sweetness?", a: "Off-dry (12-17 g/L RS)", o: ["Bone-dry (0-6 g/L RS)", "Sweet (17-32 g/L RS)", "Very sweet (>50 g/L RS)"] },
+                    { q: "Which DOCG requires 100% Vespaiola for its sweet Torcolato wine?", a: "Breganze", o: ["Recioto di Gambellara", "Colli Euganei Fior d’Arancio", "Piave Malanotte"] },
+                    { q: "The Delle Venezie DOC, created in 2017, is Italy's second largest DOC and is overwhelmingly focused on which grape?", a: "Pinot Grigio", o: ["Glera", "Garganega", "Chardonnay"] },
+                    { q: "For a wine to be labeled 'Sui Lieviti', Conegliano Valdobbiadene law requires a minimum of how many days on the lees in bottle?", a: "90 days", o: ["30 days", "60 days", "120 days"] },
+                    { q: "What is the highest tier in the Italian wine classification system?", a: "Denominazione di Origine Controllata e Garantita (DOCG)", o: ["Indicazione Geografica Tipica (IGT)", "Denominazione di Origine Controllata (DOC)", "Vino da Tavola (VdT)"] },
+                    { q: "The Soave Classico zone covers the historic hills around the communes of Soave and which other?", a: "Monteforte d'Alpone", o: ["Verona", "Valdobbiadene", "Fumane"] },
+                    { q: "Piave Malanotte DOCG is a red wine based on the Raboso grape, with what specific vinification requirement?", a: "15-30% of the grapes must be dried", o: ["It must be made with the Ripasso method", "It must be aged in new barriques", "It must be fortified"] },
+                    { q: "The Lugana DOC straddles the border of Veneto and which other Italian region?", a: "Lombardy", o: ["Trentino-Alto Adige", "Friuli-Venezia Giulia", "Emilia-Romagna"] },
+                    { q: "What is the maximum percentage of Trebbiano di Soave and/or Chardonnay allowed in a Soave Superiore DOCG blend?", a: "30%", o: ["10%", "15%", "20%"] },
+                    { q: "In Valpolicella Ripasso DOC, the second fermentation on Amarone pomace must last for a minimum of how many days?", a: "Three days", o: ["One day", "Seven days", "Ten days"] },
+                    { q: "Which DOCG is for Bordeaux-style blends based on 40-70% Cabernet Sauvignon?", a: "Montello Rosso", o: ["Piave Malanotte", "Bagnoli Friularo", "Bardolino Superiore"] },
+                    { q: "The term 'Classico' on a label legally signifies that the wine comes from where?", a: "The original, historic core of an appellation", o: ["A vineyard with a southern exposure", "A wine aged for an extra year", "A wine made from old vines"] },
+                    { q: "The creation of the Prosecco DOC in 2009 was a strategic move to protect 'Prosecco' as a...", a: "Legally defined place of origin", o: ["Grape variety name", "Specific winemaking technique", "Brand name"] },
+                    { q: "What is the minimum alcohol for Lugana Superiore?", a: "12%", o: ["11%", "11.5%", "12.5%"] },
+                    { q: "Which of these is NOT one of the 14 DOCGs of Veneto?", a: "Valpolicella Ripasso", o: ["Amarone della Valpolicella", "Soave Superiore", "Recioto di Soave"] },
+                    { q: "The Lessini Durello DOC focuses on sparkling wines made from which high-acid grape?", a: "Durella", o: ["Glera", "Garganega", "Vespaiola"] },
+                    { q: "The use of the term 'Vigna' on a label indicates what?", a: "A single-vineyard wine", o: ["An old vine wine", "A reserve wine", "An organic wine"] },
+                    { q: "Which of these is the main regional IGT for Veneto?", a: "Veneto IGT", o: ["Delle Venezie IGT", "Veronese IGT", "Marca Trevigiana IGT"] },
+                    { q: "Bardolino Superiore was elevated to DOCG status, but has been largely ignored by producers in favor of what?", a: "The new Bardolino subzones", o: ["Bardolino Chiaretto", "Bardolino Novello", "Basic Bardolino DOC"] },
+                    { q: "Which DOCG requires 100% Garganega for its sweet Recioto?", a: "Recioto di Gambellara", o: ["Recioto di Soave", "Recioto della Valpolicella", "None of the above"] },
+                    { q: "The expansion of the Soave DOC in 1968 led to the inclusion of which lesser Trebbiano clone to boost yields?", a: "Trebbiano Toscano", o: ["Trebbiano di Soave", "Trebbiano Giallo", "Trebbiano Romagnolo"] },
+                    { q: "What is the maximum yield for basic Soave DOC, which contributes to its reputation for being insipid?", a: "15 tonnes/hectare", o: ["10 t/ha", "12 t/ha", "18 t/ha"] },
+                    { q: "The introduction of the Soave Superiore DOCG in 2002 was criticized because it did not do what?", a: "Restrict the DOCG to the Classico hills", o: ["Mandate lower yields", "Require 100% Garganega", "Prohibit irrigation"] },
+                    { q: "Which DOC overlaps with Bardolino and is known for white blends of Cortese, Garganega, and Friulano?", a: "Custoza", o: ["Gambellara", "Lugana", "Lessini Durello"] },
+                    { q: "A Rosé Prosecco must contain 10-15% of which grape, vinified as a red wine?", a: "Pinot Nero", o: ["Corvina", "Raboso", "Merlot"] },
+                    { q: "The term 'Superiore di Cartizze' must appear on the label for wines from this specific subzone. True or False?", a: "True", o: ["False", "Only for Riserva", "Only for sweet versions"] },
+                    { q: "What is the minimum residual sugar required for Recioto di Soave DOCG?", a: "70 g/L", o: ["50 g/L", "90 g/L", "120 g/L"] },
+                    { q: "Which DOCG is for sweet, sparkling, or passito wines based on Moscato Giallo?", a: "Colli Euganei Fior d’Arancio", o: ["Recioto di Gambellara", "Breganze Torcolato", "Asolo Prosecco"] },
+                    { q: "The Valpolicella Ripasso DOC was established in what year, giving it a distinct identity?", a: "2010", o: ["1968", "1998", "2009"] },
+                    { q: "Which is Italy's largest DOC by production volume?", a: "Prosecco DOC", o: ["Chianti DOCG", "Delle Venezie DOC", "Soave DOC"] }
+                ]
+            },
+            gastronome: {
+                title: "The Gastronome's Table",
+                instructions: "Answer 10 multiple-choice questions about the cuisine, ingredients, and classic pairings of Veneto. After a correct answer, you may have the option to generate an AI explanation.",
+                questions: [
+                    { q: "A powerful, complex Amarone della Valpolicella is the classic pairing for which robust dish?", a: "Braised beef (Brasato all'Amarone) or aged cheeses", o: ["Sarde in Saor", "Seafood risotto", "Grilled vegetables"], subjectType: 'wine_pairing', subjectName: 'Amarone with Braised Meats' },
+                    { q: "The high acidity and mineral backbone of a Soave Classico is a perfect match for which classic Venetian antipasto?", a: "Sarde in Saor (sweet and sour sardines)", o: ["Bigoli con l'Anatra (duck ragu)", "Fegato alla Veneziana (liver and onions)", "Aged Asiago cheese"], subjectType: 'wine_pairing', subjectName: 'Soave with Sarde in Saor' },
+                    { q: "Which iconic, bright orange aperitif, invented in Padua in 1919, is the key ingredient in a world-famous spritz?", a: "Aperol", o: ["Select", "Campari", "Amaro Nardini"], subjectType: 'liqueur', subjectName: 'Aperol' },
+                    { q: "The hearty pasta dish 'Bigoli con l'Anatra' (duck ragu) is a traditional pairing for which wine?", a: "Valpolicella Classico Superiore", o: ["Prosecco Superiore", "Lugana Riserva", "Recioto di Soave"], subjectType: 'wine_pairing', subjectName: 'Valpolicella with Duck Ragu' },
+                    { q: "Which PGI-protected rice variety from the plains of Verona is perfect for making creamy risottos like 'Risi e Bisi'?", a: "Vialone Nano Veronese", o: ["Arborio", "Carnaroli", "Basmati"], subjectType: 'ingredient', subjectName: 'Vialone Nano Rice' },
+                    { q: "The crisp acidity and fresh fruitiness of Prosecco Superiore make it an ideal aperitif and a perfect match for what?", a: "Cicchetti (Venetian appetizers) and Prosciutto Veneto", o: ["Tiramisù", "Braised game stews", "Spicy curry"], subjectType: 'wine_pairing', subjectName: 'Prosecco with Cicchetti' },
+                    { q: "Which PDO-protected cow's milk cheese from the Asiago plateau is available in both fresh (pressato) and aged (d'allevo) versions?", a: "Asiago", o: ["Grana Padano", "Pecorino Romano", "Gorgonzola"], subjectType: 'ingredient', subjectName: 'Asiago Cheese' },
+                    { q: "Recioto di Soave, with its honeyed sweetness, pairs beautifully with which famous dessert that also originates in Veneto?", a: "Tiramisù", o: ["Cannoli", "Panna Cotta", "Gelato"], subjectType: 'wine_pairing', subjectName: 'Recioto with Tiramisù' },
+                    { q: "What is Grappa, a specialty spirit of Veneto, distilled from?", a: "Grape pomace (vinaccia)", o: ["Wine", "Molasses", "Grain"], subjectType: 'spirit', subjectName: 'Grappa' },
+                    { q: "Which classic Venetian dish consists of thinly sliced calf's liver cooked with a large amount of sweet, slow-cooked white onions?", a: "Fegato alla Veneziana", o: ["Baccalà alla Vicentina", "Sarde in Saor", "Risi e Bisi"], subjectType: 'dish', subjectName: 'Fegato alla Veneziana' },
+                    { q: "The ruby-red aperitif Select, considered by many Venetians to be the original bitter for a spritz, was created in which city in 1920?", a: "Venice", o: ["Padua", "Verona", "Treviso"], subjectType: 'liqueur', subjectName: 'Select Aperitivo' },
+                    { q: "Which famous and visually stunning chicory from Treviso is used in risottos and salads?", a: "Radicchio Rosso di Treviso PGI", o: ["Endive", "Arugula", "Romaine Lettuce"], subjectType: 'ingredient', subjectName: 'Radicchio Rosso di Treviso' },
+                    { q: "The dish 'Baccalà alla Vicentina' is made from what type of fish, slow-cooked in milk?", a: "Stockfish (air-dried cod)", o: ["Salt cod", "Fresh tuna", "Smoked salmon"], subjectType: 'dish', subjectName: 'Baccalà alla Vicentina' },
+                    { q: "VOV, an egg-based liqueur from Padua, is famously used in which popular Italian après-ski drink?", a: "Bombardino", o: ["Negroni", "Bellini", "Americano"], subjectType: 'liqueur', subjectName: 'VOV Liqueur' },
+                    { q: "Which PDO-protected cured ham comes from the Berici and Euganean Hills?", a: "Prosciutto Veneto Berico-Euganeo", o: ["Prosciutto di Parma", "Prosciutto di San Daniele", "Speck Alto Adige"], subjectType: 'ingredient', subjectName: 'Prosciutto Veneto' },
+                    { q: "The historic Nardini distillery in Bassano del Grappa is famous for producing what type of complex, bittersweet liqueur?", a: "Amaro", o: ["Limoncello", "Sambuca", "Mirto"], subjectType: 'spirit', subjectName: 'Amaro Nardini' },
+                    { q: "The traditional dish 'Risi e Bisi' was historically served to whom on the feast day of St. Mark?", a: "The Doge of Venice", o: ["The Pope", "The Roman Emperor", "The Mayor of Verona"], subjectType: 'dish', subjectName: 'Risi e Bisi' },
+                    { q: "The 'saor' in 'Sarde in Saor' refers to what type of preparation, originally used by sailors for preservation?", a: "A sweet and sour marinade", o: ["Deep frying", "Salt curing", "Smoking"], subjectType: 'dish', subjectName: 'Sarde in Saor' },
+                    { q: "Aged Asiago cheese provides a classic pairing for which powerful red wine?", a: "Amarone della Valpolicella", o: ["Soave Classico", "Prosecco", "Bardolino Chiaretto"], subjectType: 'wine_pairing', subjectName: 'Amarone with Aged Cheese' },
+                    { q: "Which ingredient is NOT part of the classic 'saor' marinade?", a: "Tomatoes", o: ["Onions", "Vinegar", "Raisins and pine nuts"], subjectType: 'dish', subjectName: 'Sarde in Saor' },
+                    { q: "The term 'cicchetti' refers to what aspect of Venetian cuisine?", a: "Small snacks or side dishes, similar to tapas", o: ["A type of pasta", "A dessert", "A meat stew"], subjectType: 'gastronomy', subjectName: 'Cicchetti' },
+                    { q: "Which of these is NOT a classic food pairing for Soave Classico?", a: "Rich beef stew", o: ["Seafood risotto", "Grilled fish", "Vegetable antipasti"], subjectType: 'wine_pairing', subjectName: 'Soave Food Pairings' },
+                    { q: "The bittersweet flavor profile of Aperol is derived from orange, rhubarb, and what else?", a: "Herbs", o: ["Berries", "Spices", "Flowers"], subjectType: 'liqueur', subjectName: 'Aperol' },
+                    { q: "The term 'Grappa Veneta' is what kind of legal designation?", a: "Protected Geographical Indication (PGI)", o: ["Protected Designation of Origin (PDO)", "A brand name", "A style of distillation"], subjectType: 'spirit', subjectName: 'Grappa' },
+                    { q: "Which dish is a specialty of the provinces of Padua and Vicenza?", a: "Bigoli con l'Anatra", o: ["Fegato alla Veneziana", "Sarde in Saor", "Risi e Bisi"], subjectType: 'dish', subjectName: 'Bigoli con l\'Anatra' },
+                    { q: "The sweetness of the onions in 'Fegato alla Veneziana' is meant to balance what?", a: "The richness of the liver", o: ["The saltiness of the sauce", "The acidity of the wine", "The bitterness of the herbs"], subjectType: 'dish', subjectName: 'Fegato alla Veneziana' },
+                    { q: "Which of these is NOT a key local ingredient with PDO/PGI status in Veneto?", a: "Balsamic Vinegar of Modena", o: ["Asiago Cheese", "Radicchio Rosso di Treviso", "Vialone Nano Veronese Rice"], subjectType: 'ingredient', subjectName: 'Veneto Ingredients' },
+                    { q: "The pairing of a high-acid wine like Soave with a rich dish like fried sardines is an example of which pairing principle?", a: "Contrast (acidity cutting through fat)", o: ["Complement (matching flavors)", "Aromatic echo", "Textural matching"], subjectType: 'wine_pairing', subjectName: 'Soave with Sarde in Saor' },
+                    { q: "Which of these is NOT a classic use for Radicchio Rosso di Treviso?", a: "In a sweet dessert", o: ["In risotto", "Grilled", "Raw in salads"], subjectType: 'ingredient', subjectName: 'Radicchio Rosso di Treviso' },
+                    { q: "Grappa labeled 'riserva' or 'invecchiata' has been what?", a: "Aged in wood", o: ["Distilled twice", "Made from a single grape variety", "Sweetened"], subjectType: 'spirit', subjectName: 'Grappa' },
+                    { q: "The pairing of a fruity Valpolicella with a savory duck ragu is an example of what?", a: "Complement and Contrast (fruit complementing savory, acidity cutting richness)", o: ["Purely textural pairing", "Aromatic echo only", "No specific principle"], subjectType: 'wine_pairing', subjectName: 'Valpolicella with Duck Ragu' },
+                    { q: "Which of these is a key botanical in Select aperitivo, besides rhubarb?", a: "Juniper", o: ["Cinnamon", "Vanilla", "Mint"], subjectType: 'liqueur', subjectName: 'Select Aperitivo' },
+                    { q: "The soft, yellow polenta traditionally served with 'Baccalà alla Vicentina' serves what purpose?", a: "To soak up the creamy sauce", o: ["To add a spicy element", "To provide a contrasting texture", "To add acidity"], subjectType: 'dish', subjectName: 'Baccalà alla Vicentina' },
+                    { q: "Which of these is a classic pairing for Bardolino Chiaretto (rosé)?", a: "Lake fish and light pasta dishes", o: ["Heavy game stews", "Spicy Asian food", "Rich chocolate desserts"], subjectType: 'wine_pairing', subjectName: 'Bardolino Chiaretto Pairings' },
+                    { q: "The commercial trade in sweet 'Greek style' wines by the Republic of Venice was a historical predecessor to what local wine style?", a: "Passito / Recioto", o: ["Prosecco", "Ripasso", "Basic Valpolicella"], subjectType: 'gastronomy', subjectName: 'Venetian Wine Trade' },
+                    { q: "Which of these is NOT a classic Venetian cicchetto?", a: "Pizza slice", o: ["Sarde in Saor", "Fried seafood", "Small sandwiches (tramezzini)"], subjectType: 'gastronomy', subjectName: 'Cicchetti' },
+                    { q: "The bright acidity of Valpolicella Classico provides a perfect counterpoint to what aspect of 'Bigoli con l'Anatra'?", a: "The richness of the duck ragù", o: ["The sweetness of the pasta", "The bitterness of the herbs", "The saltiness of the cheese"], subjectType: 'wine_pairing', subjectName: 'Valpolicella with Duck Ragu' },
+                    { q: "Which of these is an unaged, clear style of grappa?", a: "Bianca", o: ["Riserva", "Invecchiata", "Barricata"], subjectType: 'spirit', subjectName: 'Grappa' },
+                    { q: "The culinary traditions of Veneto were shaped by the agricultural bounty of the mainland and the historical wealth of which city?", a: "Venice", o: ["Rome", "Florence", "Milan"], subjectType: 'gastronomy', subjectName: 'Venetian Cuisine' },
+                    { q: "Which of these is a sweet, delicate cured ham from Veneto?", a: "Prosciutto Veneto Berico-Euganeo PDO", o: ["Mortadella", "Salami", "Bresaola"], subjectType: 'ingredient', subjectName: 'Prosciutto Veneto' },
+                    { q: "The pairing of a rich, powerful Amarone with a strong, aged cheese is an example of what pairing principle?", a: "Complement (matching intensity)", o: ["Contrast (sweet vs. sour)", "Aromatic echo", "No specific principle"], subjectType: 'wine_pairing', subjectName: 'Amarone with Aged Cheese' },
+                    { q: "Which dish's name translates to 'rice and peas'?", a: "Risi e Bisi", o: ["Pasta e Fagioli", "Risotto al Nero di Seppia", "Polenta e Schie"], subjectType: 'dish', subjectName: 'Risi e Bisi' },
+                    { q: "The historic heart of Veneto's gastronomic culture is its connection to what?", a: "Trade and the sea", o: ["Mountain foraging", "Shepherding traditions", "Royal court cuisine"], subjectType: 'gastronomy', subjectName: 'Venetian Cuisine' },
+                    { q: "Which of these is NOT a classic pairing for Prosecco?", a: "A heavy, braised meat dish", o: ["Light appetizers", "Cured meats", "Fried seafood"], subjectType: 'wine_pairing', subjectName: 'Prosecco Pairings' },
+                    { q: "The 'bigoli' in 'Bigoli con l'Anatra' is a type of what?", a: "Thick, coarse-textured spaghetti", o: ["Short, tube-shaped pasta", "Flat, wide noodle", "Small, filled pasta"], subjectType: 'ingredient', subjectName: 'Bigoli Pasta' },
+                    { q: "Which of these is a key flavor in Amaro Nardini?", a: "Gentian, orange, and peppermint", o: ["Anise and licorice", "Vanilla and caramel", "Cherry and almond"], subjectType: 'spirit', subjectName: 'Amaro Nardini' },
+                    { q: "The pairing of Recioto di Soave with almond biscotti is an example of what?", a: "Complementary pairing (matching flavors)", o: ["Contrasting pairing", "Textural pairing", "Intensity pairing"], subjectType: 'wine_pairing', subjectName: 'Recioto with Biscotti' },
+                    { q: "Which of these is a fresh, soft version of Asiago cheese?", a: "Pressato", o: ["D'allevo", "Stagionato", "Vecchio"], subjectType: 'ingredient', subjectName: 'Asiago Cheese' },
+                    { q: "The cuisine of Veneto is known for balancing rich mainland ingredients with what?", a: "The fresh seafood of the coast", o: ["Spicy peppers from the south", "Creamy sauces from France", "Smoked meats from Germany"], subjectType: 'gastronomy', subjectName: 'Venetian Cuisine' },
+                    { q: "Which of these is the most iconic food and wine pairing from Valpolicella?", a: "Amarone and braised beef", o: ["Soave and oysters", "Prosecco and prosciutto", "Lugana and lake fish"], subjectType: 'wine_pairing', subjectName: 'Amarone Pairings' }
+                ]
+            },
+            critic: {
+                title: "The Critic's Corner",
+                instructions: "Answer 10 multiple-choice questions about the vintages, producers, and market context of Veneto. After a correct answer, you may have the option to generate an AI tasting note.",
+                questions: [
+                    { q: "Which producer is universally regarded as the master of traditional Amarone, producing monumental, complex, and long-lived wines?", a: "Quintarelli Giuseppe", o: ["Romano Dal Forno", "Allegrini", "Masi"], subjectType: 'producer', subjectName: 'Quintarelli Giuseppe' },
+                    { q: "Which vintage is widely considered a benchmark 'handbook' year in Veneto, producing classic, balanced wines with high potential for aging?", a: "2016", o: ["2017", "2014", "2009"], subjectType: 'vintage', subjectName: '2016 Veneto Vintage' },
+                    { q: "Which Soave producer pioneered single-vineyard bottlings with their iconic 'Calvarino' and 'La Rocca' crus?", a: "Pieropan", o: ["Gini", "Inama", "Prà"], subjectType: 'producer', subjectName: 'Pieropan' },
+                    { q: "How is the 2017 vintage generally characterized for Amarone?", a: "A very hot and dry year producing powerful, concentrated wines.", o: ["A cool, wet, and challenging vintage with high disease pressure.", "A classic, balanced vintage with ideal, mild conditions.", "A late, elegant vintage with high natural acidity."], subjectType: 'vintage', subjectName: '2017 Amarone Vintage' },
+                    { q: "Who is the leading figure of the 'modernist' school of Amarone, known for dense, powerful, and polished wines aged in barriques?", a: "Romano Dal Forno", o: ["Quintarelli Giuseppe", "Bertani", "Tedeschi"], subjectType: 'producer', subjectName: 'Romano Dal Forno' },
+                    { q: "Which vintage was notoriously difficult across Veneto, characterized by a cool, rainy summer where many producers did not make Amarone?", a: "2014", o: ["2015", "2013", "2011"], subjectType: 'vintage', subjectName: '2014 Veneto Vintage' },
+                    { q: "Which producer is a benchmark in Valdobbiadene, famous for its classic 'Rustico' and its top single-vineyard 'Rive di San Floriano'?", a: "Nino Franco", o: ["Bisol1542", "Adami", "Ruggeri"], subjectType: 'producer', subjectName: 'Nino Franco' },
+                    { q: "Which producer is arguably the most famous in Lugana, with their 'I Frati' being a benchmark for the appellation's classic style?", a: "Cà dei Frati", o: ["Zenato", "Ottella", "Cà Lojera"], subjectType: 'producer', subjectName: 'Cà dei Frati' },
+                    { q: "The 2010 vintage is considered a benchmark across Italy, producing what style of wines in Veneto?", a: "Wines of exceptional balance, structure, and aging potential.", o: ["Rich, opulent, and forward wines.", "Light, high-acid, and lean wines.", "Powerful, high-alcohol wines."], subjectType: 'vintage', subjectName: '2010 Veneto Vintage' },
+                    { q: "Which large but quality-focused producer is famous for its single-vineyard Amarones and for pioneering the modern Ripasso style with its Campofiorin?", a: "Masi", o: ["Allegrini", "Bertani", "Zonin"], subjectType: 'producer', subjectName: 'Masi' },
+                    { q: "Which historic Soave estate is known for wines of great elegance and longevity, particularly from old vines in their 'Contrada Salvarenza' cru?", a: "Gini", o: ["Pieropan", "Prà", "Suavia"], subjectType: 'producer', subjectName: 'Gini' },
+                    { q: "Which vintage was intensely hot and dry across Europe, resulting in extremely ripe and powerful wines that often lacked balance?", a: "2003", o: ["2004", "2002", "2008"], subjectType: 'vintage', subjectName: '2003 Veneto Vintage' },
+                    { q: "Which producer is an iconic, historic estate known for a very traditional, elegant, and exceptionally long-lived style of Amarone?", a: "Bertani", o: ["Romano Dal Forno", "Zymé", "Allegrini"], subjectType: 'producer', subjectName: 'Bertani' },
+                    { q: "Which producer, run by the Tessari sisters, is renowned for its terroir-expressive Soave from the dark volcanic hills of Fittà, including the 'Monte Carbonare' cru?", a: "Suavia", o: ["Pieropan", "Inama", "Tamellini"], subjectType: 'producer', subjectName: 'Suavia' },
+                    { q: "The 2013 vintage in Veneto was a cooler, later-ripening year that produced what style of wines?", a: "Elegant, aromatic, and high-acidity", o: ["Powerful, ripe, and concentrated", "Soft, fruity, and approachable", "Lean, green, and underripe"], subjectType: 'vintage', subjectName: '2013 Veneto Vintage' },
+                    { q: "Which historic Prosecco producer has deep roots in Cartizze and is known for a wide range of high-quality, terroir-specific wines?", a: "Bisol1542", o: ["Nino Franco", "Col Vetoraz", "Villa Sandi"], subjectType: 'producer', subjectName: 'Bisol1542' },
+                    { q: "Which producer is considered a 'Value Champion' in Valpolicella, known for elegant, terroir-expressive wines like the 'Casa Vecie' Amarone?", a: "Brigaldara", o: ["Quintarelli", "Dal Forno", "Le Guaite di Noemi"], subjectType: 'producer', subjectName: 'Brigaldara' },
+                    { q: "Which vintage is described as 'classic and balanced', producing elegant and long-lived wines with fine structure?", a: "2004", o: ["2003", "2005", "2002"], subjectType: 'vintage', subjectName: '2004 Veneto Vintage' },
+                    { q: "Which producer is a specialist in single-vineyard 'Rive' bottlings that showcase the nuances of different Prosecco terroirs?", a: "Adami", o: ["Nino Franco", "Bisol1542", "Ruggeri"], subjectType: 'producer', subjectName: 'Adami' },
+                    { q: "Which Soave producer is celebrated for an elegant, pure, and mineral-driven style, especially from the 'Monte Grande' cru?", a: "Prà", o: ["Inama", "Gini", "Pieropan"], subjectType: 'producer', subjectName: 'Prà' },
+                    { q: "The 2019 vintage was a cooler, later year with a long ripening period, resulting in wines with vibrant fruit and what other key characteristic?", a: "Very good acidity", o: ["High alcohol", "Low tannin", "Early maturity"], subjectType: 'vintage', subjectName: '2019 Veneto Vintage' },
+                    { q: "Which producer is a leading figure in the Soave quality renaissance, known for powerful, characterful wines?", a: "Inama", o: ["Pieropan", "Prà", "Cantina Sociale di Monteforte d'Alpone"], subjectType: 'producer', subjectName: 'Inama' },
+                    { q: "Which producer is known for a traditional, uncompromising, and biodynamically farmed style of Amarone?", a: "Musella", o: ["Zymé", "Allegrini", "Dal Forno"], subjectType: 'producer', subjectName: 'Musella' },
+                    { q: "The 2015 vintage was excellent, with a hot, dry summer leading to what kind of Amarone?", a: "Ripe, stylish, and powerful with aging potential", o: ["Lean, acidic, and austere", "Light-bodied and simple", "Overripe and unbalanced"], subjectType: 'vintage', subjectName: '2015 Amarone Vintage' },
+                    { q: "Which producer is highly respected for consistency and quality across their Prosecco range, from the classic 'Giustino B.' to their Cartizze?", a: "Ruggeri", o: ["Adami", "Nino Franco", "Col Vetoraz"], subjectType: 'producer', subjectName: 'Ruggeri' },
+                    { q: "Which of these is a top-tier cooperative that produces excellent value Soave Classico, including single-vineyard expressions?", a: "Cantina Sociale di Monteforte d'Alpone", o: ["Pieropan", "Gini", "Suavia"], subjectType: 'producer', subjectName: 'Cantina Sociale di Monteforte d\'Alpone' },
+                    { q: "Which was a very cold and rainy year, one of the most difficult in recent memory, where very few quality wines were produced?", a: "2002", o: ["2003", "2004", "2005"], subjectType: 'vintage', subjectName: '2002 Veneto Vintage' },
+                    { q: "Which producer is known for their classic 'San Benedetto' Lugana and also has holdings in Valpolicella?", a: "Zenato", o: ["Cà dei Frati", "Ottella", "Cà Lojera"], subjectType: 'producer', subjectName: 'Zenato' },
+                    { q: "Which producer, located at the highest point of the Cartizze hill, is known for elegant, precise, and mineral-driven Prosecco?", a: "Col Vetoraz", o: ["Bisol1542", "Nino Franco", "Adami"], subjectType: 'producer', subjectName: 'Col Vetoraz' },
+                    { q: "The 2006 vintage was a very strong year, producing what style of Amarone?", a: "Structured, powerful, and age-worthy", o: ["Light, fruity, and simple", "Overripe and jammy", "Lean and acidic"], subjectType: 'vintage', subjectName: '2006 Amarone Vintage' },
+                    { q: "Which producer is a 'Value Champion' in Lugana, known for classic expressions from Sirmione?", a: "Cà Lojera", o: ["Cà dei Frati", "Zenato", "Ottella"], subjectType: 'producer', subjectName: 'Cà Lojera' },
+                    { q: "Which 'Rising Star' in Valpolicella is known for producing vertical, elegant, and terroir-driven Amarone?", a: "Le Guaite di Noemi", o: ["Brigaldara", "Musella", "Tedeschi"], subjectType: 'producer', subjectName: 'Le Guaite di Noemi' },
+                    { q: "The 2011 vintage was a hot year that produced what kind of Amarone?", a: "Rich, opulent, and forward", o: ["Elegant, restrained, and high-acid", "Light and simple", "Unripe and green"], subjectType: 'vintage', subjectName: '2011 Amarone Vintage' },
+                    { q: "Which producer is a quality leader in Lugana known for a range of expressive, single-vineyard wines?", a: "Ottella", o: ["Zenato", "Cà dei Frati", "Cà Lojera"], subjectType: 'producer', subjectName: 'Ottella' },
+                    { q: "The overarching critical narrative of Veneto is a region that has successfully overcome a reputation for variable quality by focusing on what?", a: "Its best hillside terroirs", o: ["High-volume production", "International grape varieties", "New winemaking technology"], subjectType: 'criticism', subjectName: 'Veneto Wine Region' },
+                    { q: "Which producer is known for the single-vineyard Amarone 'La Poja', made from 100% Corvina?", a: "Allegrini", o: ["Masi", "Tedeschi", "Bertani"], subjectType: 'producer', subjectName: 'Allegrini' },
+                    { q: "Which vintage is described as having a balanced summer without excessive heat, and significant day/night temperature swings?", a: "2016", o: ["2017", "2015", "2011"], subjectType: 'vintage', subjectName: '2016 Veneto Vintage' },
+                    { q: "Which historic Valpolicella winery is known for its cru Riserva Monte Olmi?", a: "Tedeschi", o: ["Bertani", "Allegrini", "Masi"], subjectType: 'producer', subjectName: 'Tedeschi' },
+                    { q: "Which producer is highly innovative, led by Celestino Gaspari, and known for combining tradition with meticulous precision?", a: "Zymé", o: ["Quintarelli", "Dal Forno", "Musella"], subjectType: 'producer', subjectName: 'Zymé' },
+                    { q: "Which was a great vintage with a hot, dry summer and favorable diurnal shifts, yielding wines with excellent sugar, acidity, and phenolics?", a: "2021", o: ["2014", "2017", "2003"], subjectType: 'vintage', subjectName: '2021 Veneto Vintage' },
+                    { q: "Which of these is NOT considered one of the 'Iconic Producers' of Amarone?", a: "Brigaldara", o: ["Quintarelli Giuseppe", "Romano Dal Forno", "Bertani"], subjectType: 'producer', subjectName: 'Amarone Producers' },
+                    { q: "Which of these is NOT considered one of the 'Iconic Producers' of Soave?", a: "Tamellini", o: ["Pieropan", "Gini", "Inama"], subjectType: 'producer', subjectName: 'Soave Producers' },
+                    { q: "Which of these is NOT considered one of the 'Iconic Producers' of Prosecco Superiore?", a: "Villa Sandi", o: ["Bisol1542", "Nino Franco", "Adami"], subjectType: 'producer', subjectName: 'Prosecco Producers' }, // Villa Sandi is a benchmark, but arguably not in the same "iconic" tier as the others for this specific question context
+                    { q: "Which of these is NOT considered one of the 'Iconic Producers' of Lugana?", a: "Zenato", o: ["Cà dei Frati", "Ottella", "None, all are iconic/benchmarks"], subjectType: 'producer', subjectName: 'Lugana Producers' },
+                    { q: "The 2008 vintage was a cooler, more classic year prized for what qualities?", a: "Balance and finesse", o: ["Power and concentration", "Ripe fruit and softness", "High alcohol and richness"], subjectType: 'vintage', subjectName: '2008 Veneto Vintage' },
+                    { q: "The 2009 vintage yielded what style of wines?", a: "Ripe, accessible, and fruit-forward", o: ["Lean, acidic, and austere", "Complex, savory, and tertiary-driven", "Structured and tannic"], subjectType: 'vintage', subjectName: '2009 Veneto Vintage' },
+                    { q: "Which producer is known for a family-run winery crafting Amarone that blends power and freshness?", a: "Le Salette", o: ["Quintarelli", "Dal Forno", "Musella"], subjectType: 'producer', subjectName: 'Le Salette' },
+                    { q: "Which Soave producer is committed to elegant and refined expressions and considered a 'Value Champion'?", a: "Tamellini", o: ["Pieropan", "Gini", "Inama"], subjectType: 'producer', subjectName: 'Tamellini' },
+                    { q: "The critical consensus is that the modern quality revolution in Veneto was primarily led by what?", a: "Producers focusing on specific, high-quality sites", o: ["New government regulations", "A shift to international grape varieties", "The invention of new technology"], subjectType: 'criticism', subjectName: 'Veneto Wine Region' },
+                    { q: "Which vintage was a more challenging year with a cooler, wetter growing season, producing lighter, more savory wines?", a: "2005", o: ["2006", "2007", "2004"], subjectType: 'vintage', subjectName: '2005 Veneto Vintage' }
+                ]
+            },
+        };
+
+        // This new object contains comprehensive flashcard data, separate from the quiz questions
+        const flashcardData = {
+            historian: [
+                { q: "In what year was Soave recognized as an official wine zone, one of the first in Italy?", a: "1931" },
+                { q: "In what year did the modern dry style of Amarone emerge from a 'fortunate accident'?", a: "1936" },
+                { q: "In what year did the Bolla winery begin the first commercial sales of Amarone?", a: "1953" },
+                { q: "In what year was the Lugana DOC legally established?", a: "1967" },
+                { q: "In what year were the Valpolicella and Soave DOCs officially established, greatly expanding their zones?", a: "1968" },
+                { q: "In what year was the Conegliano Valdobbiadene DOC for Prosecco established?", a: "1969" },
+                { q: "Which winery bottled 'Calvarino' in 1971, the first single-vineyard cru in Soave?", a: "Pieropan" },
+                { q: "In what year did Recioto di Soave become Veneto's first DOCG?", a: "1998" },
+                { q: "In what year was Soave Superiore elevated to DOCG status?", a: "2001" },
+                { q: "In what year was Conegliano Valdobbiadene elevated to DOCG and the Prosecco grape renamed Glera?", a: "2009" },
+                { q: "In what year were Amarone della Valpolicella and Recioto della Valpolicella granted their own DOCG status?", a: "2010" },
+                { q: "In what year was Valpolicella Ripasso given its own distinct DOC?", a: "2010" },
+                { q: "In what year were the Prosecco Hills of Conegliano and Valdobbiadene designated a UNESCO World Heritage Site?", a: "2019" },
+                { q: "The name 'Valpolicella' first appeared in charters in which century?", a: "Mid-12th century" },
+                { q: "The iconic aperitif Aperol was invented in Padua in what year?", a: "1919" },
+                { q: "The Venetian aperitif Select was created in what year?", a: "1920" },
+                { q: "The expansion of the Valpolicella DOC in 1968 included the fertile plains of which river valley?", a: "Adige river valley" },
+                { q: "Who was the cellar master credited with the accidental discovery of Amarone?", a: "Adelino Lucchese" },
+                { q: "The Soave Consorzio officially recognized 33 UGAs (crus) in what year?", a: "2019" },
+                { q: "Masi launched its 'Campofiorin' wine, pioneering the modern Ripasso style, in what year?", a: "1967" },
+                { q: "The name 'Amarone' was coined to distinguish the dry wine from which traditional sweet wine?", a: "Recioto" },
+                { q: "Which ruling family built the iconic medieval castle that defines the Soave landscape?", a: "The Scaligeri family" },
+                { q: "The name 'Soave' may have originated with which Germanic tribe?", a: "The Suebi" },
+                { q: "The Republic of Venice was a major economic and military power during which historical period?", a: "The Middle Ages" },
+                { q: "The commercial trade in sweet 'Greek style' wines by Venice was a predecessor to what local style?", a: "Passito" },
+                { q: "Italy's first enology school was established in Conegliano in what year?", a: "1876" },
+                { q: "Who established Italy's first enology school?", a: "Antonio Carpenè" },
+                { q: "The first modern sparkling Prosecco was produced in what year?", a: "1873" },
+                { q: "The winery Pieropan bottled its second cru, La Rocca, in what year?", a: "1978" },
+                { q: "The name 'Valpolicella' is likely derived from the Latin for what?", a: "'Valley of river deposits' (vallis pulicellae)" },
+                { q: "Which Roman-era figure praised the ancestral 'Retico' wines of the Soave area?", a: "Emperor Augustus" },
+                { q: "The modern quality revolution in Veneto was a reaction against a reputation for what?", a: "Mass-produced, variable-quality wine" },
+                { q: "The change of the grape's name to Glera protected 'Prosecco' as a what?", a: "A legally defined place of origin" },
+                { q: "The Pieve di San Giorgio di Valpolicella, a Romanesque church, dates to which centuries?", a: "7th-8th century" },
+                { q: "The Villa Mosconi Bertani is widely considered the birthplace of what wine?", a: "Amarone" },
+                { q: "The UNESCO World Heritage designation for the Prosecco Hills celebrates what specific feature?", a: "The unique 'ciglioni' (grassy terraces)" },
+                { q: "The historical land use patterns in the Prosecco Hills are described as what?", a: "'Heroic viticulture'" },
+                { q: "The boundaries of the Soave Classico zone, delineated in 1931, have remained what?", a: "Unchanged" },
+                { q: "The codification of Veneto's appellations largely took place in which century?", a: "The 20th century" },
+                { q: "The elevation of top-tier wines to what status was the primary legal mechanism for the modern quality revolution?", a: "Denominazione di Origine Controllata e Garantita (DOCG)" },
+                { q: "Which winery is considered the undisputed trailblazer of the terroir movement in Soave?", a: "Pieropan" },
+                { q: "The traditional sweet wine Recioto was the progenitor of which famous dry wine?", a: "Amarone" },
+                { q: "The quality hierarchy in Conegliano Valdobbiadene is based almost entirely on what?", a: "Geography and topography" },
+                { q: "The quality hierarchy in Valpolicella is primarily based on what?", a: "Production methods (appassimento, ripasso)" },
+                { q: "The quality hierarchy in Soave is fundamentally rooted in what?", a: "Terroir (specific vineyard sites)" },
+                { q: "The original boundaries of the Soave Classico zone were delineated by Royal Decree in what year?", a: "1931" },
+                { q: "The modern quality movement in Valpolicella is seeing a shift towards championing which wine as a wine of terroir?", a: "Valpolicella Superiore" },
+                { q: "The first written reference to Prosecco dates back to what year?", a: "1382" },
+                { q: "The Charmat-Martinotti method for sparkling wine was patented by Federico Martinotti in what year?", a: "1895" },
+                { q: "The fall of which empire pushed people to take refuge in the Venetian lagoon, leading to the founding of Venice?", a: "The Roman Empire" }
+            ],
+            terroir: [
+                { q: "The Valpolicella Classico zone is primarily defined by what type of soil matrix?", a: "Calcareous Matrix Soils (from limestone)" },
+                { q: "The Soave Classico zone is famously divided between limestone soils and what other type?", a: "Volcanic (Basaltic) Soils" },
+                { q: "The dense, stratified clay soil of Lugana was formed by the retreat of what?", a: "A massive glacier that formed Lake Garda" },
+                { q: "The 'hogback' hills of Conegliano Valdobbiadene were formed by tectonic collision and shaped by what?", a: "Glacial and marine activity" },
+                { q: "What is the primary viticultural benefit of Soave's volcanic soils?", a: "They confer high acidity, structure, and complex minerality." },
+                { q: "What is the typical elevation range for high-quality Amarone vineyards?", a: "150 to 460 meters" },
+                { q: "Which major Veneto appellation is a predominantly flat plain?", a: "Lugana" },
+                { q: "What is the most significant viticultural risk across Veneto, especially for the appassimento process?", a: "Fungal Disease (botrytis, mildew)" },
+                { q: "What climatic feature of the Conegliano Valdobbiadene hills is crucial for developing aromatic complexity in Glera?", a: "Significant diurnal temperature shifts" },
+                { q: "What is the local term for the white and pink marly limestone parent rock in Valpolicella?", a: "Biancone and Scaglia Rossa" },
+                { q: "The Superiore di Cartizze subzone is noted for what soil type?", a: "Calcareous Marl and Sandstone" },
+                { q: "What is the local term for the narrow, grassy terraces on the steep slopes of the Prosecco Hills?", a: "Ciglioni" },
+                { q: "What is the major climatic risk on the steep slopes of Conegliano Valdobbiadene?", a: "Soil Erosion from extreme rainfall" },
+                { q: "The soils around Conegliano (eastern part of the DOCG) are primarily composed of what?", a: "Moraine and Conglomerate" },
+                { q: "Which mountain range protects Veneto from cold northern winds?", a: "The Alps" },
+                { q: "Which lake provides a critical moderating influence on the climate of Lugana and Bardolino?", a: "Lake Garda" },
+                { q: "The fertile alluvial plains of which river are the source for basic Valpolicella DOC?", a: "The Adige River" },
+                { q: "What is the approximate annual rainfall in Conegliano Valdobbiadene?", a: "1250+ mm" },
+                { q: "What is the local name for the volcanic tuff outcrops found in Valpolicella?", a: "Toar" },
+                { q: "What is the local term for the dry-stone walls used for terracing in Valpolicella?", a: "Marogne" },
+                { q: "The geology of Valpolicella was formed from the uplift of which ancient sea floor?", a: "The Tethys Sea" },
+                { q: "The quality hierarchy in Conegliano Valdobbiadene is based almost entirely on what?", a: "Geography and topography" },
+                { q: "The quality hierarchy in Lugana is primarily defined by what?", a: "Legally codified styles (DOC, Superiore, Riserva)" },
+                { q:g: "What is the pH of the volcanic soils in Soave?", a: "Neutral" },
+                { q: "What is the average July high temperature in Valpolicella?", a: "27°C (81°F)" },
+                { q: "The southern edge of the Lugana DOC becomes progressively more what?", a: "Sandier" },
+                { q: "Why is the traditional Pergola Veronese training system becoming popular again?", a: "It provides shade to protect grapes from intense sun in hotter summers." },
+                { q: "The term for the manual, labor-intensive viticulture on steep slopes is what?", a: "'Heroic viticulture'" },
+                { q: "The Valpolicella vineyards are in valleys descending from which mountains?", a: "The Lessini Mountains" },
+                { q: "Which region's quality movement was led by producers like Pieropan establishing single-vineyard crus?", a: "Soave" },
+                { q: "The alluvial soils of the wider Soave DOC generally produce wines that lack what, compared to the Classico zone?", a: "Complexity and longevity" },
+                { q: "The moderating influence of which sea is most felt in the eastern plains of Veneto?", a: "The Adriatic Sea" },
+                { q: "Which region's terroir is a mosaic of marine sedimentary and igneous parent materials?", a: "Valpolicella" },
+                { q: "The UGA (Unità Geografiche Aggiuntive) system was officially recognized in which appellation in 2019?", a: "Soave" },
+                { q: "Which soil type in Conegliano Valdobbiadene holds water well, resulting in higher acidity wines?", a: "Calcareous Marl and Sandstone" },
+                { q: "What is the average winter low temperature in Valpolicella?", a: "-2°C (28°F)" },
+                { q: "The expansion of the Valpolicella and Soave DOCs in 1968 had what effect on their reputation?", a: "It led to a reputation for mass-produced, variable-quality wine." },
+                { q: "Which part of the Soave Classico zone is defined by intense volcanic activity?", a: "The central and eastern part (around Monteforte d'Alpone)" },
+                { q: "The high active limestone in Valpolicella's soils produces wines with what quality?", a: "Elegance and aromatic complexity" },
+                { q: "The compact clay soil of Lugana is known to be what when dry?", a: "Exceptionally hard" },
+                { q: "What is the elevation range of the premier sites in Soave Classico?", a: "100 to 350 meters" },
+                { q: "What is a frequent and significant summer weather threat across Veneto?", a: "Hail" },
+                { q: "The Lessini Mountains shelter which sub-zone from cold northern winds?", a: "Valpolicella Classico" },
+                { q: "The western part of Soave Classico, around the town of Soave, has what type of soil?", a: "Stratified limestone" },
+                { q: "The 'Superiore di Cartizze' subzone is the 107-hectare 'grand cru' of which appellation?", a: "Conegliano Valdobbiadene" },
+                { q: "The autumn mists from which valley increase the risk of fungal disease in Veneto?", a: "The Po Valley" },
+                { q: "Which soil's excellent drainage is key for elegant wines in Valpolicella Classico?", a: "Calcareous Matrix Soils" },
+                { q: "The quality hierarchy in Valpolicella is primarily based on what?", a: "Production methods (appassimento, ripasso)" },
+                { q: "The moraine and conglomerate soils in the eastern part of Conegliano Valdobbiadene were deposited by what?", a: "Glaciers from the Dolomites" },
+                { q: "The 'Rive' designation in Prosecco identifies wines from 43 specific what?", a: "Steep-sloped communes or hamlets" }
+            ],
+            ampelographer: [
+                { q: "What is the cornerstone grape of Valpolicella, ideal for the appassimento process?", a: "Corvina" },
+                { q: "What is the noble white grape of Soave?", a: "Garganega" },
+                { q: "What is the official name of the Prosecco grape since 2009?", a: "Glera" },
+                { q: "Turbiana, the grape of Lugana, is a distinct biotype of which other Italian variety?", a: "Verdicchio" },
+                { q: "Which Valpolicella grape is an offspring of Corvina, valued for its disease resistance?", a: "Rondinella" },
+                { q: "Which grape contributes deeper color and more tannin to Valpolicella blends than Corvina?", a: "Corvinone" },
+                { q: "What is a key viticultural advantage of Garganega's loose bunches?", a: "Excellent air circulation, defense against rot" },
+                { q: "Which training system was historically necessary for Corvina due to sterile basal buds?", a: "Pergola Veronese" },
+                { q: "Which training systems are adapted for the high vigor of the Glera grape?", a: "Sylvoz and Double-Arched Cane" },
+                { q: "What are the signature aromas of Corvina?", a: "Sour cherry, plum, cinnamon, bitter almond" },
+                { q: "Which grape is known for high acidity, phenolic extract, and impressive aging potential?", a: "Turbiana" },
+                { q: "Which Valpolicella grape is considered organoleptically neutral, mainly adding color and body?", a: "Rondinella" },
+                { q: "Garganega is genetically identical to which Sicilian grape?", a: "Grecanico Dorato" },
+                { q: "What is the maximum percentage of Corvinone that can substitute Corvina in Valpolicella?", a: "50%" },
+                { q: "What is the classic aromatic profile of Glera?", a: "Green apple, pear, honeydew melon, white flowers" },
+                { q: "Which grape is a parent to numerous other Italian varieties?", a: "Garganega" },
+                { q: "What is a characteristic nutty aroma of Turbiana?", a: "Green almond" },
+                { q: "Which grape is both late-budding and late-ripening?", a: "Corvina" },
+                { q: "Which grape is NOT a permitted blending partner for Glera in Prosecco Superiore?", a: "Moscato Giallo" },
+                { q: "Which vigorous grape's yields must be strictly controlled for quality?", a: "Garganega" },
+                { q: "Turbiana's high acidity and salinity are attributed to its genetics and what else?", a: "The region's clay soils" },
+                { q: "Which grape has larger berries and looser bunches than Corvina?", a: "Corvinone" },
+                { q: "Which grape is susceptible to drought and winter cold?", a: "Glera" },
+                { q: "What is the minimum percentage of Corvina/Corvinone in Amarone?", a: "45%" },
+                { q: "What is the minimum percentage of Garganega in Soave Superiore?", a: "70%" },
+                { q: "What is the minimum percentage of Glera in Prosecco Superiore?", a: "85%" },
+                { q: "What is the minimum percentage of Turbiana in Lugana?", a: "90%" },
+                { q: "Which grape produces light-bodied, aromatic wines?", a: "Glera" },
+                { q: "Which grape produces medium-bodied red wines with high acidity?", a: "Corvina" },
+                { q: "Which grape develops complex flinty notes with age?", a: "Turbiana" },
+                { q: "What is the most planted red grape in Veneto?", a: "Merlot" },
+                { q: "What is the most planted white grape in Veneto?", a: "Pinot Grigio" },
+                { q: "What is the high-acid, tannic red grape of Piave Malanotte DOCG?", a: "Raboso" },
+                { q: "What is the grape of the sweet Torcolato from Breganze?", a: "Vespaiola" },
+                { q: "What is the high-acid white grape of Lessini Durello DOC?", a: "Durella" },
+                { q: "What is the aromatic grape of Colli Euganei Fior d’Arancio DOCG?", a: "Moscato Giallo" },
+                { q: "What is the local Veneto name for Friulano?", a: "Tai Bianco" },
+                { q: "What is the local Veneto name for Grenache?", a: "Tai Rosso" },
+                { q: "Which rare grape was resurrected by Masi to add tannin to Valpolicella?", a: "Oseleta" },
+                { q: "Which grape, no longer required, can add freshness to Valpolicella?", a: "Molinara" },
+                { q: "Which grape is NOT a traditional blending partner for Glera?", a: "Garganega" },
+                { q: "Which grape easily accumulates sugars, making it important for Recioto?", a: "Rondinella" },
+                { q: "Which grape contributes perfume and precision to Custoza DOC blends?", a: "Cortese" },
+                { q: "Trebbiano di Soave is a local biotype of which variety?", a: "Verdicchio" },
+                { q: "What is the signature finish of Garganega?", a: "Almond or marzipan" },
+                { q: "Which grape is early-budding but late-ripening?", a: "Turbiana" },
+                { q: "Which grape is NOT a primary component of the Valpolicella blend?", a: "Garganega" },
+                { q: "Which grape is known for its low yields?", a: "Turbiana" },
+                { q: "Which grape's thick skin is crucial for the 3-4 month appassimento process?", a: "Corvina" },
+                { q: "Which grape is the basis for nearly all of Veneto's most famous red wines?", a: "Corvina" }
+            ],
+            lawmaker: [
+                { q: "What is the minimum aging for Amarone della Valpolicella DOCG Riserva?", a: "Four years" },
+                { q: "The 2009 reclassification created the Conegliano Valdobbiadene DOCG and what larger DOC?", a: "Prosecco DOC" },
+                { q: "What is the maximum percentage of a harvest a producer can dry for Amarone?", a: "65%" },
+                { q: "What is the official term for the 33 single-vineyard crus recognized in Soave since 2019?", a: "Unità Geografiche Aggiuntive (UGA)" },
+                { q: "What is the legal status of chaptalization for DOC/DOCG wines in Italy?", a: "Strictly prohibited" },
+                { q: "What is the minimum required alcohol for Amarone della Valpolicella DOCG?", a: "14% ABV" },
+                { q: "What does the term 'Rive' on a Prosecco label signify?", a: "A cru designation from a specific steep-sloped commune" },
+                { q: "What is the minimum aging for Lugana DOC Riserva?", a: "24 months, with at least 6 in bottle" },
+                { q: "Which of these is NOT a commune of the Valpolicella Classico sub-zone?", a: "Soave" },
+                { q: "What is the minimum planting density for Soave Superiore DOCG?", a: "4,000 vines/hectare" },
+                { q: "What is the maximum yield for the Superiore di Cartizze subzone?", a: "12 tonnes/hectare" },
+                { q: "For what reason is 'emergency irrigation' (irrigazione di soccorso) permitted?", a: "To prevent total crop loss during extreme drought" },
+                { q: "The volume of Valpolicella Ripasso produced cannot be more than how many times the volume of the Amarone/Recioto used?", a: "Twice" },
+                { q: "What was the very first DOCG in Veneto (1998)?", a: "Recioto di Soave" },
+                { q: "What is the maximum residual sugar for an Amarone at 14% ABV?", a: "9 g/L" },
+                { q: "What vine training system is mandatory for all new Soave Superiore DOCG plantings?", a: "Guyot (Spalliera)" },
+                { q: "What does the term 'Superiore' legally indicate besides higher alcohol?", a: "Lower maximum yields" },
+                { q: "Grapes for Amarone cannot be vinified before what date?", a: "December 1st" },
+                { q: "Which of these is NOT a legally defined sub-zone of Valpolicella?", a: "Val d'Illasi" },
+                { q: "What is the minimum combined percentage of Cortese, Friulano, Garganega, and/or Trebbiano Toscano in Custoza DOC?", a: "70%" },
+                { q: "What does 'Extra Dry' on a Prosecco label mean?", a: "Off-dry (12-17 g/L RS)" },
+                { q: "Which DOCG requires 100% Vespaiola for its sweet Torcolato wine?", a: "Breganze" },
+                { q: "The Delle Venezie DOC, created in 2017, is overwhelmingly focused on which grape?", a: "Pinot Grigio" },
+                { q: "A Prosecco labeled 'Sui Lieviti' requires a minimum of how many days on the lees in bottle?", a: "90 days" },
+                { q: "What is the highest tier of the Italian wine classification system?", a: "Denominazione di Origine Controllata e Garantita (DOCG)" },
+                { q: "The Soave Classico zone covers the hills around Soave and which other commune?", a: "Monteforte d'Alpone" },
+                { q: "Piave Malanotte DOCG requires that 15-30% of its Raboso grapes undergo what process?", a: "Drying (appassimento)" },
+                { q: "The Lugana DOC straddles Veneto and which other region?", a: "Lombardy" },
+                { q: "What is the maximum percentage of Trebbiano di Soave/Chardonnay in Soave Superiore DOCG?", a: "30%" },
+                { q: "The second fermentation for Valpolicella Ripasso must last a minimum of how many days?", a: "Three days" },
+                { q: "Which DOCG is for Bordeaux-style blends based on Cabernet Sauvignon?", a: "Montello Rosso" },
+                { q: "What does the term 'Classico' legally signify?", a: "The original, historic core of an appellation" },
+                { q: "The 2009 Prosecco reclassification was a strategic move to protect the name as a what?", a: "Legally defined place of origin" },
+                { q: "What is the minimum alcohol for Lugana Superiore?", a: "12%" },
+                { q: "Which of these is NOT a DOCG of Veneto?", a: "Valpolicella Ripasso" },
+                { q: "The Lessini Durello DOC focuses on sparkling wines from which grape?", a: "Durella" },
+                { q: "What does 'Vigna' on a label indicate?", a: "A single-vineyard wine" },
+                { q: "What is the main regional IGT for Veneto?", a: "Veneto IGT" },
+                { q: "Bardolino Superiore DOCG has been largely ignored in favor of what?", a: "The new Bardolino subzones" },
+                { q: "Which DOCG requires 100% Garganega for its sweet Recioto?", a: "Recioto di Gambellara" },
+                { q: "The expansion of the Soave DOC in 1968 led to the inclusion of which lesser grape to boost yields?", a: "Trebbiano Toscano" },
+                { q: "What is the high maximum yield for basic Soave DOC?", a: "15 tonnes/hectare" },
+                { q: "The Soave Superiore DOCG was criticized for not restricting itself to what?", a: "The Classico hills" },
+                { q: "Which DOC is known for white blends of Cortese, Garganega, and Friulano?", a: "Custoza" },
+                { q: "A Rosé Prosecco must contain 10-15% of which grape?", a: "Pinot Nero" },
+                { q: "Is it mandatory for 'Superiore di Cartizze' to appear on the label for wines from that subzone?", a: "Yes" },
+                { q: "What is the minimum residual sugar for Recioto di Soave DOCG?", a: "70 g/L" },
+                { q: "Which DOCG is for wines based on Moscato Giallo?", a: "Colli Euganei Fior d’Arancio" },
+                { q: "In what year was the Valpolicella Ripasso DOC established?", a: "2010" },
+                { q: "What is Italy's largest DOC by production volume?", a: "Prosecco DOC" }
+            ],
+            gastronome: [
+                { q: "A powerful Amarone is the classic pairing for what robust dish?", a: "Braised beef (Brasato all'Amarone) or aged cheeses" },
+                { q: "Soave Classico's acidity is a perfect match for which Venetian antipasto?", a: "Sarde in Saor (sweet and sour sardines)" },
+                { q: "Which iconic orange aperitif was invented in Padua in 1919?", a: "Aperol" },
+                { q: "The hearty pasta dish 'Bigoli con l'Anatra' is a traditional pairing for which wine?", a: "Valpolicella Classico Superiore" },
+                { q: "Which PGI-protected rice is perfect for 'Risi e Bisi'?", a: "Vialone Nano Veronese" },
+                { q: "Prosecco Superiore is an ideal aperitif and match for what?", a: "Cicchetti (Venetian appetizers) and Prosciutto Veneto" },
+                { q: "Which PDO-protected cheese comes in fresh (pressato) and aged (d'allevo) versions?", a: "Asiago" },
+                { q: "Recioto di Soave pairs beautifully with which famous Venetian dessert?", a: "Tiramisù" },
+                { q: "What is Grappa, a specialty of Veneto, distilled from?", a: "Grape pomace (vinaccia)" },
+                { q: "Which Venetian dish features calf's liver and slow-cooked onions?", a: "Fegato alla Veneziana" },
+                { q: "Which ruby-red aperitif is considered the original bitter for a Venetian Spritz?", a: "Select" },
+                { q: "Which famous chicory from Treviso is used in risottos?", a: "Radicchio Rosso di Treviso PGI" },
+                { q: "The dish 'Baccalà alla Vicentina' is made from what type of fish?", a: "Stockfish (air-dried cod)" },
+                { q: "The egg-based liqueur VOV is used in which après-ski drink?", a: "Bombardino" },
+                { q: "Which PDO-protected cured ham comes from the Berici and Euganean Hills?", a: "Prosciutto Veneto Berico-Euganeo" },
+                { q: "The historic Nardini distillery is famous for what type of liqueur?", a: "Amaro" },
+                { q: "The dish 'Risi e Bisi' was historically served to whom?", a: "The Doge of Venice" },
+                { q: "The 'saor' in 'Sarde in Saor' refers to what type of preparation?", a: "A sweet and sour marinade" },
+                { q: "Aged Asiago cheese is a classic pairing for which wine?", a: "Amarone della Valpolicella" },
+                { q: "Which ingredient is NOT in a classic 'saor' marinade?", a: "Tomatoes" },
+                { q: "What are 'cicchetti' in Venetian cuisine?", a: "Small snacks or side dishes, like tapas" },
+                { q: "Which of these is NOT a classic pairing for Soave Classico?", a: "Rich beef stew" },
+                { q: "Aperol's flavor is derived from orange, rhubarb, and what else?", a: "Herbs" },
+                { q: "What is the legal designation for 'Grappa Veneta'?", a: "Protected Geographical Indication (PGI)" },
+                { q: "Which dish is a specialty of Padua and Vicenza?", a: "Bigoli con l'Anatra" },
+                { q: "The sweetness of the onions in 'Fegato alla Veneziana' balances what?", a: "The richness of the liver" },
+                { q: "Which of these is NOT a key PDO/PGI ingredient from Veneto?", a: "Balsamic Vinegar of Modena" },
+                { q: "The pairing of high-acid Soave with fried sardines is an example of what principle?", a: "Contrast (acidity cutting through fat)" },
+                { q: "Which of these is NOT a classic use for Radicchio Rosso di Treviso?", a: "In a sweet dessert" },
+                { q: "Grappa labeled 'riserva' has been what?", a: "Aged in wood" },
+                { q: "The pairing of fruity Valpolicella with savory duck ragu is an example of what?", a: "Complement and Contrast" },
+                { q: "Besides rhubarb, what is a key botanical in Select aperitivo?", a: "Juniper" },
+                { q: "The polenta served with 'Baccalà alla Vicentina' is for what purpose?", a: "To soak up the creamy sauce" },
+                { q: "Bardolino Chiaretto (rosé) is a classic pairing for what?", a: "Lake fish and light pasta dishes" },
+                { q: "The Venetian trade in sweet 'Greek style' wines was a predecessor to what local style?", a: "Passito / Recioto" },
+                { q: "Which of these is NOT a classic Venetian cicchetto?", a: "Pizza slice" },
+                { q: "Valpolicella's acidity provides a counterpoint to what aspect of 'Bigoli con l'Anatra'?", a: "The richness of the duck ragù" },
+                { q: "What is an unaged, clear style of grappa called?", a: "Bianca" },
+                { q: "Veneto's culinary traditions were shaped by agriculture and the wealth of which city?", a: "Venice" },
+                { q: "Which of these is a sweet, delicate cured ham from Veneto?", a: "Prosciutto Veneto Berico-Euganeo PDO" },
+                { q: "The pairing of powerful Amarone with strong, aged cheese is an example of what?", a: "Complement (matching intensity)" },
+                { q: "Which dish's name translates to 'rice and peas'?", a: "Risi e Bisi" },
+                { q: "Veneto's gastronomic culture is historically connected to what?", a: "Trade and the sea" },
+                { q: "Which of these is NOT a classic pairing for Prosecco?", a: "A heavy, braised meat dish" },
+                { q: "What is 'bigoli'?", a: "A thick, coarse-textured spaghetti" },
+                { q: "What are the key flavors in Amaro Nardini?", a: "Gentian, orange, and peppermint" },
+                { q: "The pairing of Recioto di Soave with almond biscotti is an example of what?", a: "Complementary pairing (matching flavors)" },
+                { q: "What is the fresh, soft version of Asiago cheese called?", a: "Pressato" },
+                { q: "Veneto's cuisine balances rich mainland ingredients with what?", a: "Fresh seafood from the coast" },
+                { q: "What is the most iconic food and wine pairing from Valpolicella?", a: "Amarone and braised beef" }
+            ],
+            critic: [
+                { q: "Who is the universally regarded master of traditional Amarone?", a: "Quintarelli Giuseppe" },
+                { q: "Which vintage is considered a benchmark 'handbook' year in Veneto?", a: "2016" },
+                { q: "Which Soave producer pioneered single-vineyard bottlings like 'Calvarino' and 'La Rocca'?", a: "Pieropan" },
+                { q: "How is the 2017 vintage for Amarone generally characterized?", a: "A very hot and dry year producing powerful, concentrated wines." },
+                { q: "Who is the leading figure of the 'modernist' school of Amarone?", a: "Romano Dal Forno" },
+                { q: "Which vintage was notoriously difficult due to a cool, rainy summer?", a: "2014" },
+                { q: "Which producer is famous for the classic Prosecco 'Rustico'?", a: "Nino Franco" },
+                { q: "Which producer's 'I Frati' is a benchmark for classic Lugana?", a: "Cà dei Frati" },
+                { q: "The 2010 vintage in Veneto is known for producing what style of wines?", a: "Wines of exceptional balance, structure, and aging potential." },
+                { q: "Which producer pioneered the modern Ripasso style with its Campofiorin?", a: "Masi" },
+                { q: "Which historic Soave estate is known for the old-vine 'Contrada Salvarenza' cru?", a: "Gini" },
+                { q: "Which vintage was intensely hot across Europe, leading to extremely ripe wines?", a: "2003" },
+                { q: "Which iconic estate is known for a traditional, exceptionally long-lived style of Amarone?", a: "Bertani" },
+                { q: "Which Soave producer is renowned for the 'Monte Carbonare' cru from volcanic hills?", a: "Suavia" },
+                { q: "The 2013 vintage produced what style of wines in Veneto?", a: "Elegant, aromatic, and high-acidity" },
+                { q: "Which historic Prosecco producer has deep roots in Cartizze?", a: "Bisol1542" },
+                { q: "Which producer is a 'Value Champion' in Valpolicella for its 'Casa Vecie' Amarone?", a: "Brigaldara" },
+                { q: "Which vintage is described as 'classic and balanced', producing elegant, long-lived wines?", a: "2004" },
+                { q: "Which producer specializes in single-vineyard 'Rive' bottlings of Prosecco?", a: "Adami" },
+                { q: "Which Soave producer is celebrated for a pure, mineral-driven style, especially from the 'Monte Grande' cru?", a: "Prà" },
+                { q: "The 2019 vintage resulted in wines with vibrant fruit and what other key characteristic?", a: "Very good acidity" },
+                { q: "Which producer was a key figure in the Soave quality renaissance, known for powerful wines?", a: "Inama" },
+                { q: "Which producer is known for a biodynamically farmed, traditional style of Amarone?", a: "Musella" },
+                { q: "The excellent 2015 vintage produced what kind of Amarone?", a: "Ripe, stylish, and powerful with aging potential" },
+                { q: "Which producer is highly respected for their consistent 'Giustino B.' Prosecco?", a: "Ruggeri" },
+                { q: "Which of these is a top-tier cooperative producing excellent value Soave Classico?", a: "Cantina Sociale di Monteforte d'Alpone" },
+                { q: "Which was a very cold, rainy, and difficult vintage where few quality wines were made?", a: "2002" },
+                { q: "Which producer is known for the classic 'San Benedetto' Lugana?", a: "Zenato" },
+                { q: "Which producer is located at the highest point of the Cartizze hill?", a: "Col Vetoraz" },
+                { q: "The strong 2006 vintage produced what style of Amarone?", a: "Structured, powerful, and age-worthy" },
+                { q: "Which producer is a 'Value Champion' in Lugana?", a: "Cà Lojera" },
+                { q: "Which 'Rising Star' in Valpolicella is known for elegant, terroir-driven Amarone?", a: "Le Guaite di Noemi" },
+                { q: "The hot 2011 vintage produced what kind of Amarone?", a: "Rich, opulent, and forward" },
+                { q: "Which producer is a quality leader in Lugana known for single-vineyard wines?", a: "Ottella" },
+                { q: "The critical narrative of Veneto is a region that has overcome a reputation for variable quality by focusing on what?", a: "Its best hillside terroirs" },
+                { q: "Which producer makes the 100% Corvina single-vineyard wine 'La Poja'?", a: "Allegrini" },
+                { q: "Which vintage had a balanced summer with significant day/night temperature swings?", a: "2016" },
+                { q: "Which historic Valpolicella winery is known for its 'Monte Olmi' cru Riserva?", a: "Tedeschi" },
+                { q: "Which innovative producer is led by Celestino Gaspari?", a: "Zymé" },
+                { q: "Which was a great vintage with a hot, dry summer and favorable diurnal shifts?", a: "2021" },
+                { q: "Which of these is NOT considered one of the 'Iconic Producers' of Amarone?", a: "Brigaldara" },
+                { q: "Which of these is NOT considered one of the 'Iconic Producers' of Soave?", a: "Tamellini" },
+                { q: "Which of these is NOT considered one of the 'Iconic Producers' of Prosecco Superiore?", a: "Villa Sandi" },
+                { q: "Which of these is NOT considered one of the 'Iconic Producers' of Lugana?", a: "Zenato" },
+                { q: "The 2008 vintage was a cooler year prized for what qualities?", a: "Balance and finesse" },
+                { q: "The 2009 vintage yielded what style of wines?", a: "Ripe, accessible, and fruit-forward" },
+                { q: "Which winery crafts an Amarone that blends power and freshness?", a: "Le Salette" },
+                { q: "Which Soave producer is a 'Value Champion' committed to elegant, refined expressions?", a: "Tamellini" },
+                { q: "The modern quality revolution in Veneto was primarily led by what?", a: "Producers focusing on specific, high-quality sites" },
+                { q: "Which vintage was a challenging, cooler, wetter year producing lighter wines?", a: "2005" }
+            ]
+        };
+
+        const mainMenu = document.getElementById('main-menu');
+        const gameScreen = document.getElementById('game-screen');
+        const modalContainer = document.getElementById('modal-container');
+        const modalContentWrapper = document.getElementById('modal-content-wrapper');
+        const aiSettingsBtn = document.getElementById('ai-settings-btn');
+
+        let currentModule;
+        let currentQuestionIndex;
+        let score;
+        let questions = [];
+        let userTimeline = [];
+        let historianAvailableEvents = [];
+        let flashcardDeck = [];
+        let currentFlashcardIndex = 0;
+        let userApiKey = localStorage.getItem('geminiApiKey') || '';
+
+        // --- Event Listeners ---
+        document.querySelectorAll('.module-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                const module = button.dataset.module;
+                if (module === 'flashcard') {
+                    showFlashcardTopicSelection();
+                } else {
+                    showInstructionalModal(module);
+                }
+            });
+        });
+
+        aiSettingsBtn.addEventListener('click', showAiSettingsModal);
+    	
+        // --- Modal Functions ---
+        function showModal(content) {
+            modalContentWrapper.innerHTML = content;
+            modalContainer.classList.remove('hidden');
+        }
+
+        function hideModal() {
+            modalContainer.classList.add('hidden');
+            modalContentWrapper.innerHTML = '';
+        }
+    	
+        function showWelcomeModal() {
+            if (sessionStorage.getItem('welcomed')) return;
+            const content = `
+                <div class="p-6">
+                    <h2 class="text-2xl font-bold mb-4 text-purple-400">Welcome to the Gauntlet!</h2>
+                    <p class="mb-4 text-gray-300">This is "Veneto: A Wine Master's Challenge," an interactive study game designed for advanced wine students.</p>
+                    <p class="mb-6 text-gray-300">Test your knowledge across history, terroir, grapes, law, and more. All questions are derived from a comprehensive research document on the region. Good luck!</p>
+                    <button onclick="closeWelcomeModal()" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded">Begin</button>
+                </div>
+            `;
+            showModal(content);
+        }
+
+        function closeWelcomeModal() {
+            sessionStorage.setItem('welcomed', 'true');
+            hideModal();
+        }
+
+        function showInstructionalModal(module) {
+            currentModule = module;
+            const moduleData = gameData[module];
+            const content = `
+                <div class="p-6">
+                    <h2 class="text-2xl font-bold mb-4 text-purple-400">${moduleData.title}</h2>
+                    <p class="mb-6 text-gray-300">${moduleData.instructions}</p>
+                    <button onclick="startGame()" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded">Start Challenge</button>
+                </div>
+            `;
+            showModal(content);
+        }
+
+        function showEndGameModal() {
+            const moduleData = gameData[currentModule];
+            const content = `
+                <div class="p-6 text-center">
+                    <h2 class="text-2xl font-bold mb-4 text-purple-400">Module Complete!</h2>
+                    <p class="text-lg mb-2 text-gray-300">You completed "${moduleData.title}".</p>
+                    <p class="text-4xl font-bold mb-6">Score: ${score} / ${questions.length}</p>
+                    <div class="flex space-x-4">
+                        <button onclick="startGame()" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded">Keep Going</button>
+                        <button onclick="returnToMenu()" class="w-full bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded">Main Menu</button>
+                    </div>
+                </div>
+            `;
+            showModal(content);
+        }
+
+        function showAiSettingsModal() {
+            const content = `
+                <div class="p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-2xl font-bold text-purple-400">AI Settings</h2>
+                        <button onclick="hideModal()" class="text-gray-400 hover:text-white">&times;</button>
+                    </div>
+                    <p class="mb-4 text-gray-300">To use the AI-powered features, please enter your Google AI Studio API key. You can get a key at <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-purple-400 hover:underline">aistudio.google.com/app/apikey</a>.</p>
+                    <p class="text-sm text-yellow-400 mb-4">Security Reminder: Treat your API key like a password. It is saved in your browser's local storage for convenience but is not transmitted anywhere else.</p>
+                    <div class="mb-4">
+                        <label for="api-key-input" class="block text-sm font-medium text-gray-300 mb-1">Google AI API Key</label>
+                        <input type="password" id="api-key-input" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white" value="${userApiKey}">
+                    </div>
+                    <button onclick="saveApiKey()" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded">Save and Close</button>
+                </div>
+            `;
+            showModal(content);
+        }
+    	
+        function saveApiKey() {
+            userApiKey = document.getElementById('api-key-input').value;
+            localStorage.setItem('geminiApiKey', userApiKey);
+            hideModal();
+        }
+
+        // --- Game Flow ---
+        function startGame() {
+            hideModal();
+            mainMenu.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            score = 0;
+            currentQuestionIndex = 0;
+
+            if (currentModule === 'historian') {
+                questions = shuffleArray([...gameData.historian.questions]).slice(0, 4); // Historian has a fixed number of questions
+                loadHistorianQuestion();
+            } else {
+                const allModuleQuestions = [...gameData[currentModule].questions];
+                const correctLog = JSON.parse(localStorage.getItem('correctlyAnsweredQuestions')) || {};
+                const correctQuestionsForModule = correctLog[currentModule] || [];
+
+                let availableQuestions = allModuleQuestions.filter(q => !correctQuestionsForModule.includes(q.q));
+
+                if (availableQuestions.length === 0 && allModuleQuestions.length > 0) {
+                    const masteryContent = `
+                        <div class="p-6 text-center">
+                            <h2 class="text-2xl font-bold mb-4 text-green-400">Module Mastered!</h2>
+                            <p class="mb-4 text-gray-300">Congratulations! You've correctly answered all questions in this module. Your progress will be reset so you can continue to sharpen your knowledge.</p>
+                            <button onclick="resetAndStartGame()" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded">Play Again</button>
+                        </div>
+                    `;
+                    showModal(masteryContent);
+                    return; 
+                }
+            	
+                questions = shuffleArray(availableQuestions).slice(0, 10);
+                loadQuestion();
+            }
+        }
+
+        function resetAndStartGame() {
+            let correctLog = JSON.parse(localStorage.getItem('correctlyAnsweredQuestions')) || {};
+            correctLog[currentModule] = [];
+            localStorage.setItem('correctlyAnsweredQuestions', JSON.stringify(correctLog));
+            startGame();
+        }
+
+        function returnToMenu() {
+            hideModal();
+            gameScreen.classList.add('hidden');
+            mainMenu.classList.remove('hidden');
+            gameScreen.innerHTML = '';
+            checkGlobalMastery();
+        }
+
+        // --- Multiple Choice Logic ---
+        function loadQuestion() {
+            if (questions.length === 0 || currentQuestionIndex >= questions.length) {
+                showEndGameModal();
+                return;
+            }
+
+            const q = questions[currentQuestionIndex];
+            const options = shuffleArray([q.a, ...q.o]);
+        	
+            gameScreen.innerHTML = `
+                <div class="w-full max-w-3xl">
+                    <div class="flex justify-between items-center mb-2">
+                        <button onclick="returnToMenu()" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-1 px-3 rounded text-sm">← Menu</button>
+                        <p class="text-right text-gray-400">${currentQuestionIndex + 1} / ${questions.length} | Score: ${score}</p>
+                    </div>
+                    <div class="bg-gray-800 p-8 rounded-lg">
+                        <p class="text-xl md:text-2xl font-medium mb-6">${q.q}</p>
+                        <div class="space-y-4">
+                            ${options.map(option => `
+                                <button class="answer-btn block w-full text-left bg-gray-700 p-4 rounded-lg hover:bg-purple-700 transition-colors duration-200" onclick="checkAnswer('${option.replace(/'/g, "\\'")}')">
+                                    ${option}
+                                </button>
+                            `).join('')}
+                        </div>
+                        <div id="feedback-container" class="mt-6"></div>
+                    </div>
+                </div>
+            `;
+        }
+    	
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+    	
+        function generateAiButtonHtml(question, isCorrect) {
+            if (!question.subjectType || !question.subjectName) {
+                return '';
+            }
+        	
+            let buttonText = isCorrect ? `➡️ Dive Deeper on ${question.subjectName}` : `💡 Learn More about ${question.subjectName}`;
+            if (question.subjectType === 'dish' || question.subjectType === 'wine_pairing') {
+                 buttonText = isCorrect ? `➡️ Explain the Pairing for ${question.subjectName}` : `💡 Learn about Pairing with ${question.subjectName}`;
+            }
+
+            return `<button onclick="handleAiRequest('${question.subjectType}', '${question.subjectName.replace(/'/g, "\\'")}')" class="mt-4 bg-purple-600 hover:bg-purple-500 text-white font-bold py-2 px-4 rounded text-sm">${buttonText}</button>`;
+        }
+
+        function checkAnswer(selectedOption) {
+            const q = questions[currentQuestionIndex];
+            const isCorrect = selectedOption === q.a;
+            const feedbackContainer = document.getElementById('feedback-container');
+        	
+            let feedbackHtml = '';
+            if (isCorrect) {
+                score++;
+                const questionText = q.q;
+                let correctLog = JSON.parse(localStorage.getItem('correctlyAnsweredQuestions')) || {};
+                if (!correctLog[currentModule]) {
+                    correctLog[currentModule] = [];
+                }
+                if (!correctLog[currentModule].includes(questionText)) {
+                    correctLog[currentModule].push(questionText);
+                }
+                localStorage.setItem('correctlyAnsweredQuestions', JSON.stringify(correctLog));
+
+                feedbackHtml = `<div class="p-4 rounded-lg bg-green-900 border border-green-700">
+                                    <p class="font-bold text-green-300">Correct!</p>
+                                    <p class="text-green-400">${q.a}</p>
+                                    ${generateAiButtonHtml(q, true)}
+                                </div>`;
+            } else {
+                feedbackHtml = `<div class="p-4 rounded-lg bg-red-900 border border-red-700">
+                                    <p class="font-bold text-red-300">Incorrect.</p>
+                                    <p class="text-red-400">The correct answer was: ${q.a}</p>
+                                     ${generateAiButtonHtml(q, false)}
+                                </div>`;
+            }
+
+            feedbackContainer.innerHTML = feedbackHtml;
+            document.querySelectorAll('.answer-btn').forEach(btn => {
+                btn.disabled = true;
+                if(btn.innerText === q.a) {
+                    btn.classList.remove('hover:bg-purple-700');
+                    btn.classList.add('bg-green-700');
+                }
+            });
+            feedbackContainer.innerHTML += `<button onclick="nextQuestion()" class="mt-4 w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded">Continue</button>`;
+        }
+    	
+        // --- Historian's Scroll Logic ---
+        function loadHistorianQuestion() {
+            if (currentQuestionIndex >= questions.length) {
+                showEndGameModal();
+                return;
+            }
+
+            const q = questions[currentQuestionIndex];
+            userTimeline = [];
+        	
+            const eventsWithIds = q.events.map((event, index) => ({ ...event, id: `${currentQuestionIndex}-${index}` }));
+            historianAvailableEvents = shuffleArray(eventsWithIds);
+
+            gameScreen.innerHTML = `
+                <div class="w-full max-w-4xl">
+                    <div class="flex justify-between items-center mb-2">
+                        <button onclick="returnToMenu()" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-1 px-3 rounded text-sm">← Menu</button>
+                        <p class="text-center text-gray-400">Question ${currentQuestionIndex + 1} / ${questions.length} | Score: ${score}</p>
+                    </div>
+                    <div class="bg-gray-800 p-6 rounded-lg">
+                        <p class="text-xl text-center font-medium mb-6">${q.question}</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <h3 class="font-bold text-lg mb-2 text-purple-400 text-center">Available Events</h3>
+                                <div id="available-events" class="space-y-2">
+                                    ${historianAvailableEvents.map(event => `
+                                        <button data-id="${event.id}" class="timeline-item w-full text-left bg-gray-700 p-3 rounded hover:bg-purple-800 transition-colors duration-200">
+                                            ${event.text}
+                                        </button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg mb-2 text-purple-400 text-center">Your Timeline (Earliest to Latest)</h3>
+                                <div id="user-timeline" class="space-y-2 bg-gray-900 p-3 rounded-lg min-h-[200px]"></div>
+                            </div>
+                        </div>
+                        <div class="text-center mt-6">
+                            <button id="submit-timeline" class="bg-purple-700 hover:bg-purple-600 text-white font-bold py-3 px-8 rounded-lg" onclick="checkTimeline()">Submit</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        	
+            document.querySelectorAll('#available-events .timeline-item').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const eventId = e.currentTarget.dataset.id;
+                    const event = historianAvailableEvents.find(ev => ev.id === eventId);
+                    if (event && !userTimeline.some(e => e.id === event.id)) {
+                        userTimeline.push(event);
+                        e.currentTarget.classList.add('selected', 'opacity-50', 'cursor-not-allowed');
+                        e.currentTarget.disabled = true;
+                        renderUserTimeline();
+                    }
+                });
+            });
+        }
+    	
+        function renderUserTimeline() {
+            const timelineContainer = document.getElementById('user-timeline');
+            timelineContainer.innerHTML = userTimeline.map((event, index) => `
+                <div class="bg-purple-900 p-3 rounded flex items-center justify-between">
+                    <span>${index + 1}. ${event.text}</span>
+                    <button class="text-red-400 hover:text-red-200 font-bold" onclick="removeFromTimeline('${event.id}')">&times;</button>
+                </div>
+            `).join('');
+        }
+
+        function removeFromTimeline(eventId) {
+            const indexToRemove = userTimeline.findIndex(event => event.id === eventId);
+
+            if (indexToRemove > -1) {
+                userTimeline.splice(indexToRemove, 1);
+                const buttonToReEnable = document.querySelector(`#available-events .timeline-item[data-id="${eventId}"]`);
+                if (buttonToReEnable) {
+                    buttonToReEnable.disabled = false;
+                    buttonToReEnable.classList.remove('selected', 'opacity-50', 'cursor-not-allowed');
+                }
+                renderUserTimeline();
+            }
+        }
+
+        function checkTimeline() {
+            const q = questions[currentQuestionIndex];
+            const correctTimeline = [...q.events].sort((a, b) => a.date - b.date);
+            let isCompletelyCorrect = userTimeline.length === correctTimeline.length;
+        	
+            if (isCompletelyCorrect) {
+                for (let i = 0; i < correctTimeline.length; i++) {
+                    if (userTimeline[i].text !== correctTimeline[i].text) {
+                        isCompletelyCorrect = false;
+                        break;
+                    }
+                }
+            }
+        	
+            if(isCompletelyCorrect) {
+                score++;
+            }
+
+            const userTimelineHtml = userTimeline.map((event, i) => {
+                const isEventInCorrectPosition = correctTimeline[i] && correctTimeline[i].text === event.text;
+                const borderColor = isEventInCorrectPosition ? 'border-green-500' : 'border-red-500';
+                return `<li class="p-2 bg-gray-700 rounded border-2 ${borderColor}">${event.text}</li>`;
+            }).join('');
+
+            const correctTimelineHtml = correctTimeline.map(e => 
+                `<li class="p-2 bg-gray-700 rounded border-2 border-green-500">${e.text} <span class="text-gray-400 text-sm">(${e.date})</span></li>`
+            ).join('');
+        	
+            const feedbackContent = `
+                <div class="p-6">
+                    <h2 class="text-2xl font-bold mb-4 ${isCompletelyCorrect ? 'text-green-400' : 'text-yellow-400'}">${isCompletelyCorrect ? 'Perfect!' : 'Review Your Timeline'}</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h3 class="font-bold text-lg mb-2 text-purple-400">Your Timeline</h3>
+                            <ol class="list-decimal list-inside space-y-2">
+                                ${userTimelineHtml}
+                            </ol>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-lg mb-2 text-purple-400">Correct Timeline</h3>
+                            <ol class="list-decimal list-inside space-y-2">
+                                ${correctTimelineHtml}
+                            </ol>
+                        </div>
+                    </div>
+                    <button onclick="nextHistorianQuestion()" class="mt-6 w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded">Continue</button>
+                </div>
+            `;
+            showModal(feedbackContent);
+        }
+
+        function nextHistorianQuestion() {
+            hideModal();
+            currentQuestionIndex++;
+            loadHistorianQuestion();
+        }
+
+        // --- Mastery Logic ---
+        function checkGlobalMastery() {
+            if (sessionStorage.getItem('globalMasteryAcknowledged')) {
+                return;
+            }
+
+            const modulesToMaster = ['terroir', 'ampelographer', 'lawmaker', 'gastronome', 'critic'];
+            const correctLog = JSON.parse(localStorage.getItem('correctlyAnsweredQuestions')) || {};
+        	
+            let allMastered = true;
+            for (const module of modulesToMaster) {
+                const totalQuestions = gameData[module].questions.length;
+                const correctlyAnswered = (correctLog[module] || []).length;
+                if (correctlyAnswered < totalQuestions) {
+                    allMastered = false;
+                    break;
+                }
+            }
+
+            if (allMastered) {
+                showGlobalMasteryModal();
+            }
+        }
+
+        function showGlobalMasteryModal() {
+            const content = `
+                <div class="p-6 text-center">
+                    <h2 class="text-2xl font-bold mb-4 text-purple-400">Congratulations, Wine Master!</h2>
+                    <p class="mb-4 text-gray-300">You have demonstrated exceptional knowledge by correctly answering every question across all core modules. You have truly mastered Veneto!</p>
+                    <p class="mb-6 text-gray-300">To keep your expertise sharp, continue to practice with the <strong>Flashcard Study</strong> decks.</p>
+                    <button onclick="closeGlobalMasteryModal()" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded">Continue</button>
+                </div>
+            `;
+            showModal(content);
+        }
+
+        function closeGlobalMasteryModal() {
+            sessionStorage.setItem('globalMasteryAcknowledged', 'true');
+            hideModal();
+        }
+
+        // --- Flashcard Logic ---
+        function showFlashcardTopicSelection() {
+            const topics = Object.keys(flashcardData); // Use flashcardData keys
+            const content = `
+                <div class="p-6">
+                    <h2 class="text-2xl font-bold mb-4 text-purple-400">Build Your Flashcard Deck</h2>
+                    <p class="mb-6 text-gray-300">Select the topics you want to study. These decks cover the entire source document.</p>
+                    <div id="flashcard-topics" class="space-y-2 mb-4">
+                        ${topics.map(topic => `
+                            <label class="flex items-center bg-gray-700 p-3 rounded-lg hover:bg-gray-600 cursor-pointer">
+                                <input type="checkbox" class="form-checkbox h-5 w-5 text-purple-600 bg-gray-800 border-gray-600 rounded focus:ring-purple-500" data-topic="${topic}">
+                                <span class="ml-3 text-white">${gameData[topic].title}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                     <label class="flex items-center bg-gray-700 p-3 rounded-lg hover:bg-gray-600 cursor-pointer mb-6">
+                        <input type="checkbox" id="select-all-topics" class="form-checkbox h-5 w-5 text-purple-600 bg-gray-800 border-gray-600 rounded focus:ring-purple-500">
+                        <span class="ml-3 text-white font-bold">Select All</span>
+                    </label>
+                    <button onclick="startFlashcardSession()" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded">Start Studying</button>
+                </div>
+            `;
+            showModal(content);
+        	
+            document.getElementById('select-all-topics').addEventListener('change', (e) => {
+                document.querySelectorAll('#flashcard-topics input[type="checkbox"]').forEach(checkbox => {
+                    checkbox.checked = e.target.checked;
+                });
+            });
+        }
+
+        function startFlashcardSession() {
+            flashcardDeck = [];
+            const selectedTopics = Array.from(document.querySelectorAll('#flashcard-topics input:checked')).map(cb => cb.dataset.topic);
+
+            if (selectedTopics.length === 0) {
+                // Using a modal instead of alert()
+                showModal(`<div class="p-6 text-center">
+                    <p class="text-lg text-yellow-400 mb-4">Please select at least one topic.</p>
+                    <button onclick="showFlashcardTopicSelection()" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded">Go Back</button>
+                </div>`);
+                return;
+            }
+
+            selectedTopics.forEach(topic => {
+                if (flashcardData[topic]) {
+                    flashcardDeck.push(...flashcardData[topic]);
+                }
+            });
+
+            flashcardDeck = shuffleArray(flashcardDeck);
+            currentFlashcardIndex = 0;
+            hideModal();
+            mainMenu.classList.add('hidden');
+            gameScreen.classList.remove('hidden');
+            loadFlashcard();
+        }
+
+        function loadFlashcard() {
+            if (flashcardDeck.length === 0) {
+                gameScreen.innerHTML = `<div class="text-center">
+                    <p class="text-2xl mb-4">No topics selected.</p>
+                    <button onclick="returnToMenu()" class="bg-purple-700 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded">Main Menu</button>
+                </div>`;
+                return;
+            }
+            const card = flashcardDeck[currentFlashcardIndex];
+            gameScreen.innerHTML = `
+                <div class="w-full max-w-2xl flex flex-col items-center">
+                    <p class="text-gray-400 mb-4">${currentFlashcardIndex + 1} / ${flashcardDeck.length}</p>
+                    <div class="flashcard-container w-full h-80 mb-6">
+                        <div class="flashcard" onclick="this.classList.toggle('is-flipped')">
+                            <div class="flashcard-face flashcard-front text-2xl font-semibold text-center">${card.q}</div>
+                            <div class="flashcard-face flashcard-back text-xl text-center overflow-y-auto">${card.a}</div>
+                        </div>
+                    </div>
+                    <div class="flex justify-between w-full">
+                        <button id="prev-card" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded">&larr; Previous</button>
+                        <button onclick="returnToMenu()" class="bg-red-700 hover:bg-red-600 text-white font-bold py-2 px-6 rounded">End Session</button>
+                        <button id="next-card" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded">Next &rarr;</button>
+                    </div>
+                </div>
+            `;
+        	
+            document.getElementById('prev-card').addEventListener('click', () => {
+                if (currentFlashcardIndex > 0) {
+                    currentFlashcardIndex--;
+                    loadFlashcard();
+                }
+            });
+            document.getElementById('next-card').addEventListener('click', () => {
+                if (currentFlashcardIndex < flashcardDeck.length - 1) {
+                    currentFlashcardIndex++;
+                    loadFlashcard();
+                }
+            });
+        }
+    	
+        // --- AI Integration ---
+        async function handleAiRequest(subjectType, subjectName) {
+            if (!userApiKey) {
+                showModal(`<div class="p-6 text-center">
+                    <h2 class="text-2xl font-bold mb-4 text-yellow-400">API Key Required</h2>
+                    <p class="mb-4 text-gray-300">Please set your Google AI API key in the 'AI Settings' on the main menu to use this feature.</p>
+                    <button onclick="hideModal()" class="w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded">Close</button>
+                </div>`);
+                return;
+            }
+
+            let prompt;
+            let title;
+            const region = "Veneto";
+
+            switch (subjectType) {
+                case 'clone':
+                case 'grape':
+                    title = `Ampelography Profile: ${subjectName}`;
+                    prompt = `You are a master ampelographer and wine educator with a specialization in ${region}. Your task is to profile the grape or clone: ${subjectName}. Your response must follow this strict pyramid of importance: 1. The subject's specific expression and role within ${region}. 2. Its general viticultural characteristics as they manifest in ${region}'s climate. 3. Its history within the region. Your entire response must be framed through the lens of ${region}. Synthesize information from authoritative sources, but always prioritize the context of ${region}. Structure your response with the following sections: Overview and History in ${region}, Viticultural Characteristics in ${region}, and Typical ${region} Wine Profile. Format the output in simple HTML.`;
+                    break;
+                case 'wine':
+                case 'producer':
+                case 'vintage':
+                case 'place':
+                case 'wine_style':
+                case 'criticism':
+                    title = `Critic's Focus: ${subjectName}`;
+                    prompt = `You are a world-renowned wine critic specializing exclusively in the wines of ${region}. Your task is to write a professional profile for the following iconic ${region} topic: ${subjectName}. Your analysis must adhere to a strict pyramid of importance: 1) The specific subject's style or character. 2) The character of its specific appellation within ${region}. 3) The general characteristics of ${region}. Do not mention wines from other regions unless making a direct, essential stylistic comparison. Synthesize information from authoritative sources like Vinous, and Decanter, but ensure the final note is your own expert synthesis. Format in simple HTML.`;
+                    break;
+                case 'dish':
+                case 'wine_pairing':
+                    title = `Gastronomic Pairing: ${subjectName}`;
+                    prompt = `You are a master sommelier and food theorist specializing in the cuisine and wine of ${region}. Your task is to explain the classic wine pairing for the dish: ${subjectName}. Your explanation must follow this strict pyramid of importance: 1. The specific characteristics of the dish as found in the region. 2. The typical profile of a ${region} wine that pairs with it. 3. The underlying gastronomic principles (complement, contrast, texture) that make the pairing successful within the context of the region's culture. Synthesize information from expert sources, but frame your entire response within the context of ${region}. Format in simple HTML.`;
+                    break;
+                case 'ingredient':
+                case 'gastronomy':
+                    title = `Ingredient Focus: ${subjectName}`;
+                    prompt = `You are a food and wine expert specializing in the cuisine of ${region}. Your task is to provide a detailed overview of the ingredient: ${subjectName}. Your response must follow this strict pyramid of importance: 1. How this ingredient is used in the local cuisine of ${region}. 2. Its typical flavor and aromatic profile. 3. How its profile might be reflected in or complement the local wines, but do not focus on specific pairings unless it is intrinsic to the ingredient itself. Synthesize from authoritative sources. Format in simple HTML.`;
+                    break;
+                case 'spirit':
+                case 'liqueur':
+                    title = `Beverage Profile: ${subjectName}`;
+                    prompt = `You are an expert on the spirits and liqueurs of Italy, with a specialization in ${region}. Your task is to provide a detailed overview of ${subjectName}. Your response must follow this strict pyramid of importance: 1. How ${subjectName} is made and consumed specifically within ${region}. 2. Its key ingredients and typical flavor profile. 3. Its cultural significance in ${region}. Do not focus on wine pairings unless it is a key part of its consumption. Synthesize information from authoritative sources. Format in simple HTML.`;
+                    break;
+                default:
+                    title = `Expert Overview: ${subjectName}`;
+                    prompt = `You are a wine and food expert specializing in ${region}. Provide a concise and informative overview of the following topic: ${subjectName}, ensuring your response is strictly relevant to its context within ${region}. Format in simple HTML.`;
+            }
+        	
+            showModal(`<div class="p-6 text-center">
+                <h2 class="text-2xl font-bold mb-4 text-purple-400">Generating AI Response...</h2>
+                <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-white mx-auto"></div>
+                <p class="mt-4 text-gray-400">Please wait, contacting the master sommelier...</p>
+            </div>`);
+
+            try {
+                const chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+                const payload = { contents: chatHistory };
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${userApiKey}`;
+            	
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error.message || `API request failed with status ${response.status}`);
+                }
+
+                const result = await response.json();
+            	
+                if (result.candidates && result.candidates[0].content && result.candidates[0].content.parts[0]) {
+                    const text = result.candidates[0].content.parts[0].text;
+                    const aiContent = `
+                        <div class="p-6">
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="text-2xl font-bold text-purple-400">${title}</h2>
+                                <button onclick="hideModal()" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+                            </div>
+                            <div class="prose prose-invert prose-purple max-w-none">${text.replace(/\n/g, '<br>')}</div>
+                        </div>`;
+                    showModal(aiContent);
+                } else {
+                     throw new Error("Invalid response structure from API.");
+                }
+
+            } catch (error) {
+                console.error("AI Generation Error:", error);
+                const errorContent = `
+                    <div class="p-6">
+                        <h2 class="text-2xl font-bold mb-4 text-red-400">Error</h2>
+                        <p class="mb-4 text-gray-300">Could not generate AI response. Please check your API key and network connection.</p>
+                        <p class="text-sm text-gray-500 bg-gray-900 p-2 rounded">${error.message}</p>
+                        <button onclick="hideModal()" class="mt-4 w-full bg-purple-700 hover:bg-purple-600 text-white font-bold py-2 px-4 rounded">Close</button>
+                    </div>`;
+                showModal(errorContent);
+            }
+        }
+
+        // --- Utility Functions ---
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        // --- Initial Load ---
+        window.onload = showWelcomeModal;
+
+    </script>
+</body>
+</html>
